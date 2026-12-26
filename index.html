@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071f3a">
+  <meta name="description" content="LesvosPost. Η Λέσβος σε πρώτο πλάνο.">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon-192.png">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <title>LESVOSPOST | Η Λέσβος σε πρώτο πλάνο</title>
+  <style>
+    :root{--navy:#071f3a;--navy2:#0d3155;--orange:#f47721;--ink:#172333;--muted:#697586;--line:#e6eaf0;--paper:#f4f6f9;--white:#fff}
+    *{box-sizing:border-box}html{background:var(--paper)}body{margin:0;color:var(--ink);font-family:Arial,Helvetica,sans-serif;background:var(--paper)}
+    button,input{font:inherit}button{cursor:pointer}
+    .app{max-width:760px;margin:0 auto;min-height:100vh;background:var(--paper);padding-bottom:84px}
+    .top{background:var(--navy);color:#fff;padding:12px 16px 16px}
+    .topline{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#c7d4e2;letter-spacing:.08em;text-transform:uppercase}
+    .brand{display:flex;justify-content:center;align-items:center;padding:15px 0 10px}
+    .brand img{width:min(68%,290px);height:58px;object-fit:contain}
+    .tagline{text-align:center;color:#e5edf5;font-size:12px;letter-spacing:.04em}
+    .breaking{background:var(--orange);color:white;padding:9px 16px;display:flex;gap:10px;align-items:center;font-size:12px;font-weight:800}
+    .breaking b{background:#fff;color:var(--orange);padding:4px 7px;border-radius:3px;white-space:nowrap}
+    .tools{padding:14px 14px 8px;display:flex;gap:8px}
+    .search{flex:1;min-width:0;border:1px solid var(--line);border-radius:12px;background:#fff;padding:12px 14px;outline:none}
+    .search:focus{border-color:var(--orange);box-shadow:0 0 0 3px #f4772220}
+    .iconbtn{border:0;border-radius:12px;background:var(--navy);color:#fff;padding:0 15px;font-weight:700}
+    .cats{display:flex;gap:8px;overflow-x:auto;padding:7px 14px 13px;scrollbar-width:none}
+    .cats::-webkit-scrollbar{display:none}
+    .cat{border:1px solid #dfe5ec;background:#fff;color:#344256;border-radius:30px;padding:9px 14px;white-space:nowrap;font-size:12px;font-weight:700}
+    .cat.active{background:var(--navy);border-color:var(--navy);color:#fff}
+    .sectionhead{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 12px}
+    .sectionhead h2{margin:0;font-size:18px;color:var(--navy)}
+    .sectionhead span{font-size:11px;color:var(--muted)}
+    .feed{padding:0 12px;display:grid;gap:12px}
+    .card{background:#fff;border:1px solid var(--line);border-radius:15px;overflow:hidden;display:grid;grid-template-columns:112px minmax(0,1fr);min-height:116px;box-shadow:0 2px 8px #12243a08}
+    .thumb{width:112px;height:100%;min-height:116px;object-fit:cover;background:#dce3eb}
+    .cardbody{padding:12px;min-width:0;display:flex;flex-direction:column}
+    .label{font-size:10px;font-weight:800;color:var(--orange);text-transform:uppercase;letter-spacing:.07em;margin-bottom:6px}
+    .card h3{font-size:14px;line-height:1.35;margin:0 0 8px;color:var(--navy)}
+    .meta{font-size:10px;color:var(--muted);margin-top:auto}
+    .empty,.status{margin:12px;padding:18px;background:#fff;border:1px solid var(--line);border-radius:13px;color:var(--muted);font-size:13px;line-height:1.5}
+    .loadmore{display:block;margin:16px auto 28px;border:0;border-radius:30px;background:var(--navy);color:#fff;padding:12px 22px;font-weight:700}
+    .bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,760px);background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:7px 6px calc(7px + env(safe-area-inset-bottom));z-index:5}
+    .tab{border:0;background:transparent;color:#738093;padding:7px 2px;font-size:10px;font-weight:700;display:grid;justify-items:center;gap:4px}
+    .tab strong{font-size:19px;line-height:20px}.tab.active{color:var(--orange)}
+    .footer{text-align:center;color:#8a95a4;font-size:10px;padding:18px 12px 24px}
+    .article{position:fixed;inset:0;background:#fff;z-index:10;overflow:auto;display:none}
+    .article.open{display:block}.articlebar{background:var(--navy);color:white;padding:14px 16px;display:flex;align-items:center;gap:12px}
+    .back{border:0;background:#ffffff20;color:#fff;border-radius:9px;padding:9px 12px}
+    .articlecontent{max-width:720px;margin:auto;padding:18px}
+    .articlecontent h1{font-size:25px;line-height:1.2;color:var(--navy)}
+    .articlecontent img{width:100%;height:auto;border-radius:12px}
+    .articlecontent p{line-height:1.65;color:#344256}
+    .articleactions{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}
+    .action{border:1px solid var(--line);background:#fff;border-radius:9px;padding:10px 12px;color:var(--navy);font-weight:700}
+    @media(min-width:620px){.feed{grid-template-columns:1fr 1fr}.card{grid-template-columns:120px minmax(0,1fr)}.thumb{width:120px}}
+  </style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="top">
+    <div class="topline"><span>ΜΥΤΙΛΗΝΗ · ΛΕΣΒΟΣ</span><span id="today"></span></div>
+    <div class="brand"><img src="./assets/LesvosPost_Logo_Transparent.webp" alt="LESVOSPOST"></div>
+    <div class="tagline">Η Λέσβος σε πρώτο πλάνο</div>
+  </header>
+  <div class="breaking"><b>LESVOSPOST</b><span>Η ενημέρωση της Λέσβου, όπου κι αν βρίσκεσαι.</span></div>
+  <div class="tools"><input class="search" id="search" type="search" placeholder="Αναζήτηση ειδήσεων…" aria-label="Αναζήτηση ειδήσεων"><button class="iconbtn" id="refresh" type="button" aria-label="Ανανέωση">↻</button></div>
+  <nav class="cats" id="categories" aria-label="Κατηγορίες">
+    <button class="cat active" data-cat="all">Όλα</button>
+    <button class="cat" data-cat="Λέσβος">Λέσβος</button>
+    <button class="cat" data-cat="Πολιτική">Πολιτική</button>
+    <button class="cat" data-cat="Ελλάδα">Ελλάδα</button>
+    <button class="cat" data-cat="Κόσμος">Κόσμος</button>
+    <button class="cat" data-cat="Life Style">Life Style</button>
+    <button class="cat" data-cat="Ρεπορτάζ">Ρεπορτάζ</button>
+    <button class="cat" data-cat="Επιχειρείν">Επιχειρείν</button>
+  </nav>
+  <div class="sectionhead"><h2 id="heading">Τελευταία νέα</h2><span id="count">Φόρτωση…</span></div>
+  <main class="feed" id="feed"><div class="status">Φορτώνουμε τις τελευταίες ειδήσεις του LesvosPost…</div></main>
+  <button class="loadmore" id="loadmore" type="button" hidden>Περισσότερα άρθρα</button>
+  <div class="footer">LESVOSPOST · Η Λέσβος σε πρώτο πλάνο<br>Πιλοτική έκδοση 2027</div>
+</div>
+<nav class="bottom" aria-label="Κύρια πλοήγηση">
+  <button class="tab active" data-view="home"><strong>⌂</strong>Αρχική</button>
+  <button class="tab" data-view="latest"><strong>▤</strong>Νέα</button>
+  <button class="tab" data-view="saved"><strong>☆</strong>Αγαπημένα</button>
+  <button class="tab" data-view="site"><strong>↗</strong>Ιστοσελίδα</button>
+</nav>
+<section class="article" id="article" aria-modal="true" role="dialog">
+  <div class="articlebar"><button class="back" id="back" type="button">← Πίσω</button><b>LESVOSPOST</b></div>
+  <div class="articlecontent" id="articlecontent"></div>
+</section>
+<script src="./app.js"></script>
+</body>
+</html>
