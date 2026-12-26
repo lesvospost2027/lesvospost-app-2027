@@ -121,32 +121,13 @@
 
   function matchesCategory(post, category) {
     if (category === "all") return true;
+
+    // Category navigation is label-driven: do not infer a category from a
+    // passing mention in an article title/body (that caused false positives).
     const aliases = CATEGORY_ALIASES[category] || [category];
     const actualLabels = (post.labels || []).map(norm).filter(Boolean);
-    const wanted = aliases.map(norm).filter(Boolean);
-    if (actualLabels.some(actual => wanted.some(alias => actual === alias || actual.includes(alias) || alias.includes(actual)))) return true;
-
-    // Older posts often have broad or inconsistent Blogger labels. Use title,
-    // summary and article text as a secondary signal, without relying on labels alone.
-    const text = norm([post.title, post.summary, post.fullText].join(" "));
-    const hints = {
-      "Λέσβος": ["λεσβο", "lesvos", "μυτιλην", "καλλον", "μορια", "πετρα", "πλωμαρι", "αγιασο", "ερεσο", "σιγρι", "πολυχνιτο"],
-      "Μυτιλήνη": ["μυτιλην", "mytilene", "δημος μυτιληνης"],
-      "Δυτική Λέσβος": ["δυτικη λεσβ", "δημος δυτικης λεσβου", "καλλον", "πετρα", "μοθυμν", "αντισσα", "σιγρι", "ερεσο"],
-      "Πολιτική": ["πολιτικο σαλονι", "δημοτικο συμβουλιο", "δημαρχ", "περιφερεια", "εκλογ", "υπουργ", "βουλη", "πολιτικ"],
-      "Ελλάδα": ["ελλαδ", "αθην", "πανελλαδικ", "υπουργειο", "κυβερνησ", "βουλη"],
-      "Κόσμος": ["διεθν", "τουρκ", "ευρωπαικ", "κοσμ", "ηπα", "ρωσι"],
-      "Κοινωνία": ["κοινων", "σχολει", "υγεια", "παιδει", "πολιτεσ", "κατοικ"],
-      "Life Style": ["life style", "lifestyle", "γαστρονομ", "μοδα", "ψυχαγωγ", "διασκεδασ"],
-      "Οικονομία": ["οικονομ", "αγορα", "τιμε", "επιδοτ", "εργασια", "μισθ", "συνταξ"],
-      "Επιχειρείν": ["επιχειρ", "επιχειρειν", "business", "καταστημα", "επαγγελματ"],
-      "Αθλητισμός": ["αθλη", "ποδοσφαιρ", "μπασκετ", "ομαδ", "αγων", "πρωταθλημα"],
-      "Πολιτισμός": ["πολιτισ", "ιστορι", "παραδοσ", "αφιερωμα", "χορωδι", "μουσει", "τεχν"],
-      "Εκδηλώσεις": ["εκδηλωσ", "φεστιβαλ", "συναυλι", "πανηγυρ", "γιορτη", "καλαντα"],
-      "Ανακοινώσεις": ["ανακοινωσ", "δελτιο τυπου", "προσκλησ", "ενημερωνει"],
-      "Ρεπορτάζ": ["ρεπορταζ", "ερευνα", "αποκλειστικ", "θεμα lesvospost"]
-    }[category] || [];
-    return hints.some(hint => text.includes(norm(hint)));
+    const wanted = new Set(aliases.map(norm).filter(Boolean));
+    return actualLabels.some(label => wanted.has(label));
   }
 
   function render() {
@@ -406,6 +387,7 @@
     document.querySelectorAll(".cat").forEach(x => x.classList.toggle("active", x === b));
     closeDrawer();
     render();
+    try { b.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); } catch {}
     window.scrollTo({top:0,behavior:"smooth"});
   });
 
