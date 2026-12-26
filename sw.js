@@ -1,5 +1,5 @@
-const CACHE = "lesvospost-pwa-v1";
-const CORE = ["./","./index.html","./app.js","./manifest.webmanifest","./assets/icon-192.png","./assets/icon-512.png"];
+const CACHE = "lesvospost-pwa-v2-icons";
+const CORE = ["./","./index.html","./app.js","./manifest.webmanifest","./assets/icon-192.png","./assets/icon-512.png","./assets/lesvospost-app-header.webp"];
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
 });
@@ -13,4 +13,3 @@ self.addEventListener("fetch", event => {
     if (response.ok) { const copy = response.clone(); caches.open(CACHE).then(cache => cache.put(event.request, copy)); }
     return response;
   }).catch(() => caches.match("./index.html"))));
-});
