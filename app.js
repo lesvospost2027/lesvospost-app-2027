@@ -3,7 +3,9 @@
 
   const BLOG = "https://www.lesvospost.com";
   const FEED_URL = BLOG + "/feeds/posts/default";
-  const PAGE_SIZE = 48;
+  const PAGE_SIZE = 100;
+  let loadSequence = 0;
+  let loading = false;
 
   let posts = [];
   let offset = 0;
@@ -23,26 +25,26 @@
     .replace(/[\u0300-\u036f]/g, "")
     .toLocaleLowerCase("el-GR")
     .replace(/[’'"]/g, "")
-    .replace(/[^a-z0-9α-ω]+/g, " ")
+    .replace(/[^a-z0-9α-ως]+/g, " ")
     .trim()
     .replace(/\s+/g, " ");
 
   const CATEGORY_ALIASES = {
-    "Λέσβος": ["Λέσβος"],
-    "Μυτιλήνη": ["Μυτιλήνη"],
-    "Δυτική Λέσβος": ["Δυτική Λέσβος", "Δήμος Δυτικής Λέσβου", "Δυτικός Δήμος"],
-    "Πολιτική": ["Πολιτική", "Πολιτικό Σαλόνι"],
-    "Ελλάδα": ["Ελλάδα"],
-    "Κόσμος": ["Κόσμος"],
-    "Κοινωνία": ["Κοινωνία"],
-    "Life Style": ["Life Style", "Lifestyle", "LifeStyle"],
-    "Οικονομία": ["Οικονομία"],
-    "Επιχειρείν": ["Επιχειρείν", "Επιχειρείν στη Λέσβο", "Business Hub"],
-    "Αθλητισμός": ["Αθλητισμός", "Αθλητικα"],
-    "Πολιτισμός": ["Πολιτισμός"],
-    "Εκδηλώσεις": ["Εκδηλώσεις"],
-    "Ανακοινώσεις": ["Ανακοινώσεις"],
-    "Ρεπορτάζ": ["LesvosPost Ρεπορτάζ", "Ρεπορτάζ", "ΘΕΜΑ LESVOSPOST"]
+    "Λέσβος": ["Λέσβος", "Lesvos", "Τοπικά", "Τοπική Επικαιρότητα", "Νέα Λέσβου"],
+    "Μυτιλήνη": ["Μυτιλήνη", "Mytilene", "Μυτιληνη"],
+    "Δυτική Λέσβος": ["Δυτική Λέσβος", "Δήμος Δυτικής Λέσβου", "Δυτικός Δήμος", "Δυτική πλευρά", "Δυτική Λέσβο"],
+    "Πολιτική": ["Πολιτική", "Πολιτικό Σαλόνι", "Αυτοδιοίκηση", "Δημοτικό Συμβούλιο", "Περιφέρεια"],
+    "Ελλάδα": ["Ελλάδα", "Εθνικά", "Πανελλαδικά"],
+    "Κόσμος": ["Κόσμος", "Διεθνή", "Διεθνείς Ειδήσεις"],
+    "Κοινωνία": ["Κοινωνία", "Κοινωνικά", "Ανθρωπιά"],
+    "Life Style": ["Life Style", "Lifestyle", "LifeStyle", "LIFE STYLE"],
+    "Οικονομία": ["Οικονομία", "Οικονομικά", "Αγορά"],
+    "Επιχειρείν": ["Επιχειρείν", "Επιχειρείν στη Λέσβο", "Business Hub", "Επιχειρήσεις"],
+    "Αθλητισμός": ["Αθλητισμός", "Αθλητικα", "Αθλητικά", "Σπορ"],
+    "Πολιτισμός": ["Πολιτισμός", "Αφιερώματα", "Παράδοση", "Ιστορία"],
+    "Εκδηλώσεις": ["Εκδηλώσεις", "Events", "Πολιτιστικές Εκδηλώσεις"],
+    "Ανακοινώσεις": ["Ανακοινώσεις", "Δελτία Τύπου"],
+    "Ρεπορτάζ": ["LesvosPost Ρεπορτάζ", "Ρεπορτάζ", "ΘΕΜΑ LESVOSPOST", "Έρευνα", "Αποκλειστικό"]
   };
 
   const saved = () => {
@@ -103,8 +105,9 @@
       image: getImage(e),
       labels: getLabels(e),
       date: e.published?.$t || "",
-      summary: plain(e.summary?.$t || e.content?.$t || "").slice(0, 260),
-      content: e.content?.$t || e.summary?.$t || ""
+      summary: plain(e.summary?.$t || e.content?.$t || "").slice(0, 520),
+      content: e.content?.$t || e.summary?.$t || "",
+      fullText: plain(e.content?.$t || e.summary?.$t || "")
     }));
   }
 
@@ -119,11 +122,31 @@
   function matchesCategory(post, category) {
     if (category === "all") return true;
     const aliases = CATEGORY_ALIASES[category] || [category];
-    const wanted = aliases.map(norm);
-    return post.labels.some(label => {
-      const actual = norm(label);
-      return wanted.some(alias => actual === alias || actual.includes(alias));
-    });
+    const actualLabels = (post.labels || []).map(norm).filter(Boolean);
+    const wanted = aliases.map(norm).filter(Boolean);
+    if (actualLabels.some(actual => wanted.some(alias => actual === alias || actual.includes(alias) || alias.includes(actual)))) return true;
+
+    // Older posts often have broad or inconsistent Blogger labels. Use title,
+    // summary and article text as a secondary signal, without relying on labels alone.
+    const text = norm([post.title, post.summary, post.fullText].join(" "));
+    const hints = {
+      "Λέσβος": ["λεσβο", "lesvos", "μυτιλην", "καλλον", "μορια", "πετρα", "πλωμαρι", "αγιασο", "ερεσο", "σιγρι", "πολυχνιτο"],
+      "Μυτιλήνη": ["μυτιλην", "mytilene", "δημος μυτιληνης"],
+      "Δυτική Λέσβος": ["δυτικη λεσβ", "δημος δυτικης λεσβου", "καλλον", "πετρα", "μοθυμν", "αντισσα", "σιγρι", "ερεσο"],
+      "Πολιτική": ["πολιτικο σαλονι", "δημοτικο συμβουλιο", "δημαρχ", "περιφερεια", "εκλογ", "υπουργ", "βουλη", "πολιτικ"],
+      "Ελλάδα": ["ελλαδ", "αθην", "πανελλαδικ", "υπουργειο", "κυβερνησ", "βουλη"],
+      "Κόσμος": ["διεθν", "τουρκ", "ευρωπαικ", "κοσμ", "ηπα", "ρωσι"],
+      "Κοινωνία": ["κοινων", "σχολει", "υγεια", "παιδει", "πολιτεσ", "κατοικ"],
+      "Life Style": ["life style", "lifestyle", "γαστρονομ", "μοδα", "ψυχαγωγ", "διασκεδασ"],
+      "Οικονομία": ["οικονομ", "αγορα", "τιμε", "επιδοτ", "εργασια", "μισθ", "συνταξ"],
+      "Επιχειρείν": ["επιχειρ", "επιχειρειν", "business", "καταστημα", "επαγγελματ"],
+      "Αθλητισμός": ["αθλη", "ποδοσφαιρ", "μπασκετ", "ομαδ", "αγων", "πρωταθλημα"],
+      "Πολιτισμός": ["πολιτισ", "ιστορι", "παραδοσ", "αφιερωμα", "χορωδι", "μουσει", "τεχν"],
+      "Εκδηλώσεις": ["εκδηλωσ", "φεστιβαλ", "συναυλι", "πανηγυρ", "γιορτη", "καλαντα"],
+      "Ανακοινώσεις": ["ανακοινωσ", "δελτιο τυπου", "προσκλησ", "ενημερωνει"],
+      "Ρεπορτάζ": ["ρεπορταζ", "ερευνα", "αποκλειστικ", "θεμα lesvospost"]
+    }[category] || [];
+    return hints.some(hint => text.includes(norm(hint)));
   }
 
   function render() {
@@ -133,10 +156,10 @@
       const searchable = norm([p.title, p.summary, ...p.labels].join(" "));
       const queryOk = !q || searchable.includes(q);
       const savedOk = currentView !== "saved" || saved().includes(p.id);
-      const haystack = [p.title, p.summary, ...p.labels].join(" ");
-      const videoLabel = p.labels.some(label => /\b(video|vidcast|αφιερωματα|αφιερώματα)\b/i.test(label));
-      const videoOk = currentView !== "videos" || videoLabel || /\(ΒΙΝΤΕΟ\)|\bvidcast\b|\byoutube\b|\bvideo\b|\bβίντεο\b/i.test(haystack);
-      const breakingOk = currentView !== "breaking" || /έκτακτο|επείγον|breaking/i.test(haystack);
+      const haystack = [p.title, p.summary, p.fullText, ...p.labels].join(" ");
+      const videoText = norm(haystack);
+      const videoOk = currentView !== "videos" || ["video", "vidcast", "βιντεο", "youtube", "καναλι", "οπτικο υλικο", "αφιερωμα"].some(x => videoText.includes(norm(x))) || /\(\s*ΒΙΝΤΕΟ\s*\)/i.test(haystack);
+      const breakingOk = currentView !== "breaking" || ["εκτακτο", "εκτακτη", "επείγον", "breaking"].some(x => videoText.includes(norm(x)));
       return catOk && queryOk && savedOk && videoOk && breakingOk;
     });
 
@@ -326,37 +349,51 @@
   }
 
   async function load(reset = true) {
+    // Ignore duplicate taps while the same page is loading. A refresh starts a
+    // new sequence so an older response cannot overwrite newer results.
+    if (loading && !reset) return;
+    const sequence = reset ? ++loadSequence : loadSequence;
     if (reset) {
       offset = 0;
       posts = [];
+      hasMore = false;
+      loading = true;
       $("feed").innerHTML = '<div class="status">Φορτώνουμε τις τελευταίες ειδήσεις…</div>';
+    } else {
+      loading = true;
     }
 
     $("count").textContent = "Ενημέρωση…";
+    $("loadmore").disabled = true;
     try {
       const data = await jsonp(
-        FEED_URL + "?max-results=" + PAGE_SIZE + "&start-index=" + (offset + 1)
+        FEED_URL + "?max-results=" + PAGE_SIZE + "&start-index=" + (offset + 1) + "&_=" + Date.now()
       );
+      if (sequence !== loadSequence) return;
       const next = parse(data);
-      posts = reset ? next : posts.concat(next);
+      const seen = new Set(posts.map(p => p.id));
+      const uniqueNext = next.filter(p => !seen.has(p.id));
+      posts = reset ? next : posts.concat(uniqueNext);
       offset += next.length;
       hasMore = next.length === PAGE_SIZE;
-
       if (!posts.length) {
-        $("feed").innerHTML =
-          '<div class="empty">Δεν υπάρχουν διαθέσιμα άρθρα αυτή τη στιγμή.</div>';
+        $("feed").innerHTML = '<div class="empty">Δεν υπάρχουν διαθέσιμα άρθρα αυτή τη στιγμή.</div>';
         $("count").textContent = "0 άρθρα";
       } else {
-        // render() owns the visible count: it must reflect the active category/view,
-        // not the total number of posts returned by Blogger.
         render();
       }
     } catch (e) {
+      if (sequence !== loadSequence) return;
       $("feed").innerHTML = `<div class="status">
         Δεν μπορέσαμε να φορτώσουμε τις ειδήσεις. Έλεγξε τη σύνδεση και δοκίμασε ξανά.
         <br><br><a href="${BLOG}" target="_blank" rel="noopener">Άνοιγμα LesvosPost.com ↗</a>
       </div>`;
       $("count").textContent = "Εκτός σύνδεσης";
+    } finally {
+      if (sequence === loadSequence) {
+        loading = false;
+        $("loadmore").disabled = false;
+      }
     }
   }
 
