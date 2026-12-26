@@ -1,11 +1,11 @@
 {
-  "name": "LESVOSPOST",
+  "name": "LESVOSPOST APP 2027",
   "short_name": "LesvosPost",
   "description": "Η Λέσβος σε πρώτο πλάνο",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f4f6f9",
+  "background_color": "#071f3a",
   "theme_color": "#071f3a",
   "lang": "el",
   "icons": [
@@ -20,6 +20,18 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
