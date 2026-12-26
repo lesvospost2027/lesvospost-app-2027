@@ -14,32 +14,11 @@
     *{box-sizing:border-box}html{background:var(--paper)}body{margin:0;color:var(--ink);font-family:Arial,Helvetica,sans-serif;background:var(--paper)}
     button,input{font:inherit}button{cursor:pointer}
     .app{max-width:760px;margin:0 auto;min-height:100vh;background:var(--paper);padding-bottom:84px}
-    .top{background:var(--navy);color:#fff;padding:12px 16px 16px}
-    .topline{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#c7d4e2;letter-spacing:.08em;text-transform:uppercase}
-    .brand{
-      display:flex;
-      justify-content:center;
-      align-items:center;
-      width:min(94%,620px);
-      margin:14px auto 10px;
-      padding:8px 12px;
-      background:#fff;
-      border-radius:10px;
-      box-shadow:0 2px 10px #00000020;
-    }
-    .brand img{
-      display:block;
-      width:100%;
-      max-height:190px;
-      height:auto;
-      object-fit:contain;
-      object-position:center;
-    }
-    @media(max-width:480px){
-      .brand{width:94%;margin:12px auto 9px;padding:7px 9px}
-      .brand img{max-height:150px}
-    }
-    .tagline{text-align:center;color:#e5edf5;font-size:12px;letter-spacing:.04em}
+    .top{background:var(--navy);color:#fff;padding:10px 0 12px}
+    .topline{display:flex;justify-content:space-between;align-items:center;margin:0 16px;font-size:11px;color:#c7d4e2;letter-spacing:.08em;text-transform:uppercase}
+    .brand{display:block;width:100%;margin:8px auto 0;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none}
+    .brand img{display:block;width:100%;height:auto;max-height:none;object-fit:contain;object-position:center}
+    @media(max-width:480px){.top{padding:9px 0 10px}.brand{margin:7px auto 0}}
     .breaking{background:var(--orange);color:white;padding:9px 16px;display:flex;gap:10px;align-items:center;font-size:12px;font-weight:800}
     .breaking b{background:#fff;color:var(--orange);padding:4px 7px;border-radius:3px;white-space:nowrap}
     .tools{padding:14px 14px 8px;display:flex;gap:8px}
@@ -82,8 +61,7 @@
 <div class="app" id="app">
   <header class="top">
     <div class="topline"><span>ΜΥΤΙΛΗΝΗ · ΛΕΣΒΟΣ</span><span id="today"></span></div>
-    <div class="brand"><img src="./assets/LesvosPost_Logo_Transparent.webp" alt="LESVOSPOST"></div>
-    <div class="tagline">Η Λέσβος σε πρώτο πλάνο</div>
+    <div class="brand"><img src="./assets/lesvospost-app-header.webp" alt="LesvosPost.com — Η Λέσβος σε πρώτο πλάνο"></div>
   </header>
   <div class="breaking"><b>LESVOSPOST</b><span>Η ενημέρωση της Λέσβου, όπου κι αν βρίσκεσαι.</span></div>
   <div class="tools"><input class="search" id="search" type="search" placeholder="Αναζήτηση ειδήσεων…" aria-label="Αναζήτηση ειδήσεων"><button class="iconbtn" id="refresh" type="button" aria-label="Ανανέωση">↻</button></div>
