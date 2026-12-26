@@ -60,13 +60,15 @@
   const getLink = entry =>
     (entry.link || []).find(x => x.rel === "alternate")?.href || BLOG;
 
+  const upgradeImageUrl = url => String(url || "")
+    .replace(/\/s\d+(?:-c)?\//i, "/s1200/")
+    .replace(/=s\d+(?:-[a-z0-9-]+)?$/i, "=s1200");
+
   const getImage = entry => {
-    if (entry.media$thumbnail?.url) {
-      return entry.media$thumbnail.url.replace(/\/s72-c\//, "/s640/");
-    }
+    if (entry.media$thumbnail?.url) return upgradeImageUrl(entry.media$thumbnail.url);
     const html = entry.content?.$t || entry.summary?.$t || "";
-    const m = html.match(/<img[^>]+src=["']([^"']+)/i);
-    return m ? m[1] : "";
+    const m = html.match(/<img[^>]+(?:src|data-src)=["']([^"']+)/i);
+    return m ? upgradeImageUrl(m[1]) : "";
   };
 
   const getLabels = entry =>
@@ -132,7 +134,8 @@
       const queryOk = !q || searchable.includes(q);
       const savedOk = currentView !== "saved" || saved().includes(p.id);
       const haystack = [p.title, p.summary, ...p.labels].join(" ");
-      const videoOk = currentView !== "videos" || /video|βίντεο|youtube/i.test(haystack);
+      const videoLabel = p.labels.some(label => /\b(video|vidcast|αφιερωματα|αφιερώματα)\b/i.test(label));
+      const videoOk = currentView !== "videos" || videoLabel || /\(ΒΙΝΤΕΟ\)|\bvidcast\b|\byoutube\b|\bvideo\b|\bβίντεο\b/i.test(haystack);
       const breakingOk = currentView !== "breaking" || /έκτακτο|επείγον|breaking/i.test(haystack);
       return catOk && queryOk && savedOk && videoOk && breakingOk;
     });
@@ -342,10 +345,12 @@
       if (!posts.length) {
         $("feed").innerHTML =
           '<div class="empty">Δεν υπάρχουν διαθέσιμα άρθρα αυτή τη στιγμή.</div>';
+        $("count").textContent = "0 άρθρα";
       } else {
+        // render() owns the visible count: it must reflect the active category/view,
+        // not the total number of posts returned by Blogger.
         render();
       }
-      $("count").textContent = posts.length + " άρθρα";
     } catch (e) {
       $("feed").innerHTML = `<div class="status">
         Δεν μπορέσαμε να φορτώσουμε τις ειδήσεις. Έλεγξε τη σύνδεση και δοκίμασε ξανά.
