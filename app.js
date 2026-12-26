@@ -131,15 +131,27 @@
       const searchable = norm([p.title, p.summary, ...p.labels].join(" "));
       const queryOk = !q || searchable.includes(q);
       const savedOk = currentView !== "saved" || saved().includes(p.id);
-      return catOk && queryOk && savedOk;
+      const videoOk = currentView !== "videos" || /video|βίντεο|youtube/i.test([p.title, p.summary, ...p.labels].join(" "));
+      return catOk && queryOk && savedOk && videoOk;
     });
+
+    const isHome = currentView === "home" && selectedCategory === "all" && !query;
+    const heroPost = isHome ? list[0] : null;
+    $("hero").hidden = !heroPost;
+    $("hero").innerHTML = heroPost ? `
+      ${heroPost.image ? `<img src="${esc(heroPost.image)}" alt="" loading="eager" onerror="this.style.display='none'">` : ""}
+      <div class="hero-copy"><div class="hero-label">Πρώτο θέμα · ${esc(heroPost.labels[0] || "Ειδήσεις")}</div><h2>${esc(heroPost.title)}</h2><div class="hero-meta">${esc(dateLabel(heroPost.date))} · Διαβάστε το ρεπορτάζ</div></div>` : "";
+    if (heroPost) $("hero").onclick = () => openArticle(heroPost);
 
     $("heading").textContent =
       currentView === "saved" ? "Αγαπημένα άρθρα" :
+      currentView === "videos" ? "Βίντεο και οπτικό υλικό" :
+      currentView === "latest" ? "Όλη η ειδησεογραφική ροή" :
       selectedCategory === "all" ? "Τελευταία νέα" : selectedCategory;
     $("count").textContent = list.length + " άρθρα";
 
-    $("feed").innerHTML = list.length ? list.map(p => `
+    const visibleList = heroPost ? list.slice(1) : list;
+    $("feed").innerHTML = visibleList.length ? visibleList.map(p => `
       <article class="card" data-id="${esc(p.id)}" tabindex="0" role="button" aria-label="${esc(p.title)}">
         ${p.image
           ? `<img class="thumb" src="${esc(p.image)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`
@@ -152,17 +164,18 @@
       </article>`).join("") :
       `<div class="empty">${currentView === "saved"
         ? "Δεν έχεις αποθηκεύσει ακόμη άρθρα."
+        : currentView === "videos" ? "Δεν εντοπίστηκαν δημοσιεύσεις με ετικέτα ή αναφορά σε βίντεο στα φορτωμένα άρθρα."
         : "Δεν βρέθηκαν άρθρα σε αυτή την κατηγορία στα φορτωμένα αποτελέσματα."}</div>`;
 
-    $("loadmore").hidden = !hasMore;
+    $("loadmore").hidden = !hasMore || currentView === "saved" || currentView === "videos";
+    $("morepanel").classList.toggle("open", currentView === "more");
+    $("feed").style.display = currentView === "more" ? "none" : "grid";
+    $("hero").hidden = !heroPost;
     $("feed").querySelectorAll(".card").forEach(card => {
       const open = () => openArticle(posts.find(p => p.id === card.dataset.id));
       card.addEventListener("click", open);
       card.addEventListener("keydown", e => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          open();
-        }
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); open(); }
       });
     });
   }
@@ -354,15 +367,21 @@
 
   document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
     currentView = b.dataset.view;
-    document.querySelectorAll(".tab").forEach(x =>
-      x.classList.toggle("active", x === b)
-    );
-    if (currentView === "site") {
-      window.open(BLOG, "_blank", "noopener");
-      currentView = "home";
-    }
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === b));
+    if (currentView === "latest") { selectedCategory = "all"; query = ""; $("search").value = ""; }
+    if (currentView === "home") { selectedCategory = "all"; query = ""; $("search").value = ""; }
+    document.querySelectorAll(".cat").forEach(x => x.classList.toggle("active", x.dataset.cat === selectedCategory));
     render();
+    window.scrollTo({top:0,behavior:"smooth"});
   }));
+
+  $("morepanel").addEventListener("click", e => {
+    const b = e.target.closest("[data-more]"); if (!b) return;
+    if (b.dataset.more === "site") window.open(BLOG, "_blank", "noopener");
+    if (b.dataset.more === "refresh") load(true);
+    if (b.dataset.more === "categories") { currentView = "home"; document.querySelector('[data-view="home"]').click(); $("categories").scrollIntoView({behavior:"smooth",block:"start"}); }
+    if (b.dataset.more === "about") $("aboutText").textContent = "Η επίσημη πιλοτική εφαρμογή του LesvosPost Media Group. Η Λέσβος σε πρώτο πλάνο.";
+  });
 
   $("today").textContent = new Date().toLocaleDateString("el-GR", {
     weekday: "short", day: "numeric", month: "short"
