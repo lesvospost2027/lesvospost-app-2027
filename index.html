@@ -32,9 +32,16 @@
     @media(min-width:620px){.app{border-left:1px solid #292929;border-right:1px solid #292929}.feed{display:grid;grid-template-columns:1fr 1fr;gap:18px}.card{border-bottom:0;background:#1b1b1b}.card .thumb{aspect-ratio:16/10}.cardbody{padding:0 12px 13px}.card h3{font-size:18px}.hero h2{font-size:32px}}
     @media(max-width:390px){.intro h1{font-size:23px}.hero h2{font-size:24px}.card h3{font-size:19px}.articlecontent h1{font-size:27px}.articlebody{font-size:16px}}
     @supports (-webkit-touch-callout:none){
-      html,body{min-height:-webkit-fill-available}
+      html,body{min-height:-webkit-fill-available;overscroll-behavior-y:none}
+      body{-webkit-text-size-adjust:100%}
+      .app{min-height:-webkit-fill-available;padding-bottom:calc(82px + env(safe-area-inset-bottom,0px))}
+      .cats,.drawer,.article{-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+      .cats{scroll-padding-inline:14px;touch-action:pan-x pan-y}
+      .bottom{padding-bottom:calc(7px + env(safe-area-inset-bottom,0px));transform:translate3d(-50%,0,0)}
       .article{padding-bottom:env(safe-area-inset-bottom,0px)}
-      .drawer{padding-top:env(safe-area-inset-top,0px)}
+      .drawer{padding-top:env(safe-area-inset-top,0px);padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+      input,button{ -webkit-appearance:none; }
+      input[type="search"]{-webkit-appearance:none;border-radius:10px}
     }
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
   </style>
@@ -60,6 +67,6 @@
 </nav>
 <div class="drawerback" id="drawerback" aria-hidden="true"><aside class="drawer" role="dialog" aria-modal="true" aria-label="Μενού LesvosPost"><div class="drawerhead"><b>LesvosPost<span style="color:#ed1c24">.</span></b><button id="closeMenu" aria-label="Κλείσιμο μενού">×</button></div><input class="drawersearch" id="drawerSearch" placeholder="Αναζήτηση κατηγορίας…"><div class="drawerlinks" id="drawerLinks"></div><div class="drawerfoot">Η Λέσβος σε πρώτο πλάνο<br>LesvosPost Media Group</div></aside></div>
 <section class="article" id="article" aria-modal="true" role="dialog"><div class="articlebar"><button class="back" id="back" type="button" aria-label="Πίσω">‹</button><b>LesvosPost<span>.</span></b><span></span></div><div class="articlecontent" id="articlecontent"></div></section>
-<script src="./app.js?v=13"></script>
+<script src="./app.js?v=14"></script>
 </body>
 </html>
