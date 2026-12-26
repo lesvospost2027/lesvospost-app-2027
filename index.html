@@ -29,6 +29,16 @@
     .cats::-webkit-scrollbar{display:none}
     .cat{border:1px solid #dfe5ec;background:#fff;color:#344256;border-radius:30px;padding:9px 14px;white-space:nowrap;font-size:12px;font-weight:700}
     .cat.active{background:var(--navy);border-color:var(--navy);color:#fff}
+    .welcome{padding:16px 14px 8px;background:linear-gradient(180deg,#fff 0%,#f4f6f9 100%)}
+    .welcome-kicker{font-size:10px;font-weight:800;letter-spacing:.12em;color:var(--orange);text-transform:uppercase;margin-bottom:5px}
+    .welcome-title{font-size:23px;line-height:1.15;color:var(--navy);font-weight:900;margin:0 0 5px}
+    .welcome-sub{font-size:12px;color:var(--muted);margin:0}
+    .hero{margin:10px 14px 16px;background:var(--navy);border-radius:17px;overflow:hidden;color:#fff;box-shadow:0 7px 20px #071f3a20;cursor:pointer}
+    .hero img{display:block;width:100%;height:210px;object-fit:cover;background:#dce3eb}
+    .hero-copy{padding:14px 15px 16px}
+    .hero-label{font-size:10px;font-weight:900;color:#ffb36e;text-transform:uppercase;letter-spacing:.08em;margin-bottom:7px}
+    .hero h2{font-size:20px;line-height:1.22;margin:0 0 8px;color:#fff}
+    .hero-meta{font-size:11px;color:#d3dfeb}
     .sectionhead{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 12px}
     .sectionhead h2{margin:0;font-size:18px;color:var(--navy)}
     .sectionhead span{font-size:11px;color:var(--muted)}
@@ -41,9 +51,11 @@
     .meta{font-size:10px;color:var(--muted);margin-top:auto}
     .empty,.status{margin:12px;padding:18px;background:#fff;border:1px solid var(--line);border-radius:13px;color:var(--muted);font-size:13px;line-height:1.5}
     .loadmore{display:block;margin:16px auto 28px;border:0;border-radius:30px;background:var(--navy);color:#fff;padding:12px 22px;font-weight:700}
-    .bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,760px);background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding:7px 6px calc(7px + env(safe-area-inset-bottom));z-index:5}
+    .bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,760px);background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:7px 5px calc(7px + env(safe-area-inset-bottom));z-index:5;box-shadow:0 -5px 18px #071f3a0c}
     .tab{border:0;background:transparent;color:#738093;padding:7px 2px;font-size:10px;font-weight:700;display:grid;justify-items:center;gap:4px}
     .tab strong{font-size:19px;line-height:20px}.tab.active{color:var(--orange)}
+    .morepanel{display:none;margin:0 14px 16px;padding:14px;background:#fff;border:1px solid var(--line);border-radius:14px}
+    .morepanel.open{display:block}.morelinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}.morelinks button{border:1px solid var(--line);background:#f8fafc;color:var(--navy);padding:11px;border-radius:10px;font-weight:700;text-align:left}
     .footer{text-align:center;color:#8a95a4;font-size:10px;padding:18px 12px 24px}
     .article{position:fixed;inset:0;background:#fff;z-index:10;overflow:auto;display:none}
     .article.open{display:block}.articlebar{background:var(--navy);color:white;padding:14px 16px;display:flex;align-items:center;gap:12px}
@@ -72,7 +84,8 @@
     .sharebtn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:9px 12px;border:1px solid #dce3eb;border-radius:9px;background:#fff;color:var(--navy);font-size:12px;font-weight:700;text-decoration:none}
     .sharebtn.share-main{background:var(--orange);border-color:var(--orange);color:#fff}
     .sharefeedback{min-height:16px;margin-top:8px;font-size:11px;color:#526174}
-    @media(min-width:620px){.feed{grid-template-columns:1fr 1fr}.card{grid-template-columns:120px minmax(0,1fr)}.thumb{width:120px}}
+    @media(min-width:620px){.feed{grid-template-columns:1fr 1fr}.card{grid-template-columns:120px minmax(0,1fr)}.thumb{width:120px}.hero img{height:300px}}
+    @media(max-width:380px){.hero img{height:175px}.hero h2{font-size:18px}.welcome-title{font-size:21px}.card{grid-template-columns:96px minmax(0,1fr)}.thumb{width:96px}}
   </style>
 </head>
 <body>
@@ -82,6 +95,7 @@
     <div class="brand"><img src="./assets/lesvospost-app-header.webp" alt="LesvosPost.com — Η Λέσβος σε πρώτο πλάνο"></div>
   </header>
   <div class="breaking"><b>LESVOSPOST</b><span>Η ενημέρωση της Λέσβου, όπου κι αν βρίσκεσαι.</span></div>
+  <section class="welcome"><div class="welcome-kicker">Η ενημέρωση της Λέσβου</div><h1 class="welcome-title">Τα νέα του τόπου σου,<br>σε πρώτο πλάνο.</h1><p class="welcome-sub">Άμεση ενημέρωση από το LesvosPost Media Group.</p></section>
   <div class="tools"><input class="search" id="search" type="search" placeholder="Αναζήτηση ειδήσεων…" aria-label="Αναζήτηση ειδήσεων"><button class="iconbtn" id="refresh" type="button" aria-label="Ανανέωση">↻</button></div>
   <nav class="cats" id="categories" aria-label="Κατηγορίες">
     <button class="cat active" data-cat="all">Όλα</button>
@@ -101,16 +115,19 @@
     <button class="cat" data-cat="Ανακοινώσεις">Ανακοινώσεις</button>
     <button class="cat" data-cat="Ρεπορτάζ">Ρεπορτάζ</button>
   </nav>
+  <section id="hero" class="hero" hidden></section>
   <div class="sectionhead"><h2 id="heading">Τελευταία νέα</h2><span id="count">Φόρτωση…</span></div>
+  <div class="morepanel" id="morepanel"><div class="sharetitle">Περισσότερα από το LesvosPost</div><div class="morelinks"><button type="button" data-more="site">Ιστοσελίδα LesvosPost ↗</button><button type="button" data-more="refresh">Ανανέωση ειδήσεων ↻</button><button type="button" data-more="categories">Κατηγορίες ειδήσεων</button><button type="button" data-more="about">Σχετικά με την εφαρμογή</button></div><p class="meta" id="aboutText">Επίσημη εφαρμογή LesvosPost Media Group · Πιλοτική έκδοση 2027.</p></div>
   <main class="feed" id="feed"><div class="status">Φορτώνουμε τις τελευταίες ειδήσεις του LesvosPost…</div></main>
   <button class="loadmore" id="loadmore" type="button" hidden>Περισσότερα άρθρα</button>
   <div class="footer">LESVOSPOST · Η Λέσβος σε πρώτο πλάνο<br>Πιλοτική έκδοση 2027<br>Μια δημιουργία της <strong>LesvosPost Media Group</strong></div>
 </div>
 <nav class="bottom" aria-label="Κύρια πλοήγηση">
   <button class="tab active" data-view="home"><strong>⌂</strong>Αρχική</button>
-  <button class="tab" data-view="latest"><strong>▤</strong>Νέα</button>
+  <button class="tab" data-view="latest"><strong>▤</strong>Ροή</button>
+  <button class="tab" data-view="videos"><strong>▶</strong>Βίντεο</button>
   <button class="tab" data-view="saved"><strong>☆</strong>Αγαπημένα</button>
-  <button class="tab" data-view="site"><strong>↗</strong>Ιστοσελίδα</button>
+  <button class="tab" data-view="more"><strong>☰</strong>Περισσότερα</button>
 </nav>
 <section class="article" id="article" aria-modal="true" role="dialog">
   <div class="articlebar"><button class="back" id="back" type="button">← Πίσω</button><b>LESVOSPOST</b></div>
