@@ -231,7 +231,63 @@
         <button class="action" id="saveArticle">${isSaved ? "★ Αφαίρεση από αγαπημένα" : "☆ Αποθήκευση"}</button>
         <a class="action" href="${esc(p.url)}" target="_blank" rel="noopener">Άνοιγμα στο LesvosPost ↗</a>
       </div>
+      <div class="sharebox" aria-label="Κοινοποίηση άρθρου">
+        <div class="sharetitle">Κοινοποίησε το άρθρο</div>
+        <div class="shareactions">
+          <button class="sharebtn share-main" id="shareNative" type="button">↗ Κοινοποίηση</button>
+          <a class="sharebtn" id="shareFacebook" target="_blank" rel="noopener noreferrer">Facebook</a>
+          <a class="sharebtn" id="shareWhatsApp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+          <a class="sharebtn" id="shareViber" target="_blank" rel="noopener noreferrer">Viber</a>
+          <button class="sharebtn" id="shareMessenger" type="button">Messenger</button>
+          <button class="sharebtn" id="copyArticleLink" type="button">⧉ Αντιγραφή συνδέσμου</button>
+        </div>
+        <div class="sharefeedback" id="shareFeedback" role="status" aria-live="polite"></div>
+      </div>
       <div class="articlebody">${articleBody || `<p>${esc(p.summary)}</p>`}</div>`;
+
+    const shareUrl = p.url;
+    const shareText = p.title + " – LesvosPost";
+    $("shareFacebook").href = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(shareUrl);
+    $("shareWhatsApp").href = "https://wa.me/?text=" + encodeURIComponent(shareText + " " + shareUrl);
+    $("shareViber").href = "viber://forward?text=" + encodeURIComponent(shareText + " " + shareUrl);
+
+    const feedback = message => { $("shareFeedback").textContent = message; };
+    const copyLink = async () => {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(shareUrl);
+        } else {
+          const field = document.createElement("textarea");
+          field.value = shareUrl;
+          field.style.position = "fixed";
+          field.style.opacity = "0";
+          document.body.appendChild(field);
+          field.select();
+          const copied = document.execCommand("copy");
+          field.remove();
+          if (!copied) throw new Error("copy unavailable");
+        }
+        feedback("Ο σύνδεσμος αντιγράφηκε.");
+      } catch {
+        feedback("Δεν ήταν δυνατή η αντιγραφή. Άνοιξε το άρθρο στο LesvosPost και αντέγραψε τη διεύθυνσή του.");
+      }
+    };
+    const shareNative = async () => {
+      if (navigator.share) {
+        try { await navigator.share({ title: p.title, text: shareText, url: shareUrl }); }
+        catch (err) { if (err?.name !== "AbortError") feedback("Η κοινοποίηση δεν ολοκληρώθηκε."); }
+      } else {
+        await copyLink();
+        feedback("Ο σύνδεσμος αντιγράφηκε. Μπορείς να τον επικολλήσεις στην εφαρμογή που θέλεις.");
+      }
+    };
+    $("shareNative").addEventListener("click", shareNative);
+    $("shareMessenger").addEventListener("click", async () => {
+      // Messenger is offered through the Android/iOS system share sheet when installed.
+      if (navigator.share) await shareNative();
+      else { await copyLink(); feedback("Ο σύνδεσμος αντιγράφηκε. Άνοιξε το Messenger και επικόλλησέ τον στη συνομιλία σου."); }
+    });
+    $("copyArticleLink").addEventListener("click", copyLink);
 
     $("saveArticle").addEventListener("click", () => {
       let arr = saved();
