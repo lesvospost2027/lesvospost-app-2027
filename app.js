@@ -11,13 +11,13 @@
   let selectedCategory = "all";
   let currentView = "home";
   let query = "";
-  let activeFeedUrl = FEED_URL;
 
   const $ = id => document.getElementById(id);
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({
     "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
   }[c]));
 
+  // Greek-safe normalization: ignores accents, case, punctuation and extra spaces.
   const norm = value => String(value ?? "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -30,7 +30,7 @@
   const CATEGORY_ALIASES = {
     "Λέσβος": ["Λέσβος"],
     "Μυτιλήνη": ["Μυτιλήνη"],
-    "Δυτική Λέσβος": ["Δυτική Λέσβος", "Δήμος Δυτικής Λέσβου"],
+    "Δυτική Λέσβος": ["Δυτική Λέσβος", "Δήμος Δυτικής Λέσβου", "Δυτικός Δήμος"],
     "Πολιτική": ["Πολιτική", "Πολιτικό Σαλόνι"],
     "Ελλάδα": ["Ελλάδα"],
     "Κόσμος": ["Κόσμος"],
@@ -38,7 +38,7 @@
     "Life Style": ["Life Style", "Lifestyle", "LifeStyle"],
     "Οικονομία": ["Οικονομία"],
     "Επιχειρείν": ["Επιχειρείν", "Επιχειρείν στη Λέσβο", "Business Hub"],
-    "Αθλητισμός": ["Αθλητισμός"],
+    "Αθλητισμός": ["Αθλητισμός", "Αθλητικα"],
     "Πολιτισμός": ["Πολιτισμός"],
     "Εκδηλώσεις": ["Εκδηλώσεις"],
     "Ανακοινώσεις": ["Ανακοινώσεις"],
@@ -116,10 +116,11 @@
 
   function matchesCategory(post, category) {
     if (category === "all") return true;
-    const aliases = (CATEGORY_ALIASES[category] || [category]).map(norm);
+    const aliases = CATEGORY_ALIASES[category] || [category];
+    const wanted = aliases.map(norm);
     return post.labels.some(label => {
       const actual = norm(label);
-      return aliases.some(alias => actual === alias || actual.includes(alias));
+      return wanted.some(alias => actual === alias || actual.includes(alias));
     });
   }
 
@@ -151,7 +152,7 @@
       </article>`).join("") :
       `<div class="empty">${currentView === "saved"
         ? "Δεν έχεις αποθηκεύσει ακόμη άρθρα."
-        : "Δεν βρέθηκαν άρθρα σε αυτή την κατηγορία."}</div>`;
+        : "Δεν βρέθηκαν άρθρα σε αυτή την κατηγορία στα φορτωμένα αποτελέσματα."}</div>`;
 
     $("loadmore").hidden = !hasMore;
     $("feed").querySelectorAll(".card").forEach(card => {
@@ -166,19 +167,71 @@
     });
   }
 
+  function safeArticleHtml(raw) {
+    const allowed = new Set([
+      "P", "BR", "DIV", "SPAN", "STRONG", "B", "EM", "I", "U",
+      "H2", "H3", "H4", "BLOCKQUOTE", "UL", "OL", "LI",
+      "FIGURE", "FIGCAPTION", "A", "IMG", "HR", "TABLE",
+      "THEAD", "TBODY", "TR", "TH", "TD"
+    ]);
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(String(raw || ""), "text/html");
+
+    function clean(node) {
+      let out = "";
+      node.childNodes.forEach(child => {
+        if (child.nodeType === Node.TEXT_NODE) {
+          out += esc(child.textContent);
+          return;
+        }
+        if (child.nodeType !== Node.ELEMENT_NODE) return;
+
+        const tag = child.tagName;
+        if (!allowed.has(tag)) {
+          // Remove active/embedded content entirely; unwrap harmless unknown wrappers.
+          if (["SCRIPT", "STYLE", "IFRAME", "OBJECT", "EMBED", "FORM", "INPUT", "BUTTON"].includes(tag)) return;
+          out += clean(child);
+          return;
+        }
+
+        if (tag === "IMG") {
+          const src = child.getAttribute("src") || child.getAttribute("data-src") || "";
+          if (!/^https?:\/\//i.test(src)) return;
+          out += `<img src="${esc(src)}" alt="${esc(child.getAttribute("alt") || "")}" loading="lazy">`;
+          return;
+        }
+
+        if (tag === "A") {
+          const href = child.getAttribute("href") || "";
+          const body = clean(child);
+          if (/^https?:\/\//i.test(href)) {
+            out += `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${body}</a>`;
+          } else {
+            out += body;
+          }
+          return;
+        }
+
+        out += `<${tag.toLowerCase()}>${clean(child)}</${tag.toLowerCase()}>`;
+      });
+      return out;
+    }
+
+    return clean(doc.body);
+  }
+
   function openArticle(p) {
     if (!p) return;
     const isSaved = saved().includes(p.id);
+    const articleBody = safeArticleHtml(p.content);
     $("articlecontent").innerHTML = `
       <div class="label">${esc(p.labels[0] || "Ειδήσεις")} · ${esc(dateLabel(p.date))}</div>
       <h1>${esc(p.title)}</h1>
-      ${p.image ? `<img src="${esc(p.image)}" alt="">` : ""}
       <div class="articleactions">
         <button class="action" id="saveArticle">${isSaved ? "★ Αφαίρεση από αγαπημένα" : "☆ Αποθήκευση"}</button>
-        <a class="action" href="${esc(p.url)}" target="_blank" rel="noopener">Πλήρες άρθρο ↗</a>
+        <a class="action" href="${esc(p.url)}" target="_blank" rel="noopener">Άνοιγμα στο LesvosPost ↗</a>
       </div>
-      <p>${esc(p.summary)}</p>
-      <p>Για το πλήρες ρεπορτάζ και όλο το περιεχόμενο, άνοιξε το άρθρο στο LesvosPost.</p>`;
+      <div class="articlebody">${articleBody || `<p>${esc(p.summary)}</p>`}</div>`;
 
     $("saveArticle").addEventListener("click", () => {
       let arr = saved();
@@ -195,52 +248,26 @@
     if (reset) {
       offset = 0;
       posts = [];
-      hasMore = false;
       $("feed").innerHTML = '<div class="status">Φορτώνουμε τις τελευταίες ειδήσεις…</div>';
     }
 
     $("count").textContent = "Ενημέρωση…";
-
     try {
-      if (reset && selectedCategory !== "all") {
-        const labels = CATEGORY_ALIASES[selectedCategory] || [selectedCategory];
-        let found = false;
+      const data = await jsonp(
+        FEED_URL + "?max-results=" + PAGE_SIZE + "&start-index=" + (offset + 1)
+      );
+      const next = parse(data);
+      posts = reset ? next : posts.concat(next);
+      offset += next.length;
+      hasMore = next.length === PAGE_SIZE;
 
-        // Ask Blogger directly for each actual label instead of filtering only the homepage's first 24 posts.
-        for (const label of labels) {
-          const labelUrl = FEED_URL + "/-/" + encodeURIComponent(label);
-          const data = await jsonp(
-            labelUrl + "?max-results=" + PAGE_SIZE + "&start-index=1"
-          );
-          const candidatePosts = parse(data);
-          if (candidatePosts.length) {
-            activeFeedUrl = labelUrl;
-            posts = candidatePosts;
-            offset = candidatePosts.length;
-            hasMore = candidatePosts.length === PAGE_SIZE;
-            found = true;
-            break;
-          }
-        }
-
-        if (!found) {
-          activeFeedUrl = FEED_URL;
-          posts = [];
-          offset = 0;
-          hasMore = false;
-        }
+      if (!posts.length) {
+        $("feed").innerHTML =
+          '<div class="empty">Δεν υπάρχουν διαθέσιμα άρθρα αυτή τη στιγμή.</div>';
       } else {
-        if (reset) activeFeedUrl = FEED_URL;
-        const data = await jsonp(
-          activeFeedUrl + "?max-results=" + PAGE_SIZE + "&start-index=" + (offset + 1)
-        );
-        const next = parse(data);
-        posts = reset ? next : posts.concat(next);
-        offset += next.length;
-        hasMore = next.length === PAGE_SIZE;
+        render();
       }
-
-      render();
+      $("count").textContent = posts.length + " άρθρα";
     } catch (e) {
       $("feed").innerHTML = `<div class="status">
         Δεν μπορέσαμε να φορτώσουμε τις ειδήσεις. Έλεγξε τη σύνδεση και δοκίμασε ξανά.
@@ -258,7 +285,7 @@
     document.querySelectorAll(".cat").forEach(x =>
       x.classList.toggle("active", x === b)
     );
-    load(true);
+    render();
   });
 
   $("search").addEventListener("input", e => {
