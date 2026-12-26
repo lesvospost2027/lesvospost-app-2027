@@ -311,6 +311,8 @@
       render();
     });
     $("article").classList.add("open");
+    $("article").scrollTop = 0;
+    document.body.style.overflow = "hidden";
   }
 
   async function load(reset = true) {
@@ -363,9 +365,14 @@
   });
   $("refresh").addEventListener("click", () => load(true));
   $("loadmore").addEventListener("click", () => load(false));
-  $("back").addEventListener("click", () => $("article").classList.remove("open"));
+  function closeArticle() {
+    $("article").classList.remove("open");
+    document.body.style.overflow = "";
+  }
+  $("back").addEventListener("click", closeArticle);
 
   document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
+    closeArticle();
     currentView = b.dataset.view;
     document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === b));
     if (currentView === "latest") { selectedCategory = "all"; query = ""; $("search").value = ""; }
@@ -374,6 +381,8 @@
     render();
     window.scrollTo({top:0,behavior:"smooth"});
   }));
+
+  document.addEventListener("keydown", e => { if (e.key === "Escape") closeArticle(); });
 
   $("morepanel").addEventListener("click", e => {
     const b = e.target.closest("[data-more]"); if (!b) return;
