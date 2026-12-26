@@ -3,7 +3,7 @@
 
   const BLOG = "https://www.lesvospost.com";
   const FEED_URL = BLOG + "/feeds/posts/default";
-  const PAGE_SIZE = 24;
+  const PAGE_SIZE = 48;
 
   let posts = [];
   let offset = 0;
@@ -131,8 +131,10 @@
       const searchable = norm([p.title, p.summary, ...p.labels].join(" "));
       const queryOk = !q || searchable.includes(q);
       const savedOk = currentView !== "saved" || saved().includes(p.id);
-      const videoOk = currentView !== "videos" || /video|βίντεο|youtube/i.test([p.title, p.summary, ...p.labels].join(" "));
-      return catOk && queryOk && savedOk && videoOk;
+      const haystack = [p.title, p.summary, ...p.labels].join(" ");
+      const videoOk = currentView !== "videos" || /video|βίντεο|youtube/i.test(haystack);
+      const breakingOk = currentView !== "breaking" || /έκτακτο|επείγον|breaking/i.test(haystack);
+      return catOk && queryOk && savedOk && videoOk && breakingOk;
     });
 
     const isHome = currentView === "home" && selectedCategory === "all" && !query;
@@ -145,8 +147,9 @@
 
     $("heading").textContent =
       currentView === "saved" ? "Αγαπημένα άρθρα" :
-      currentView === "videos" ? "Βίντεο και οπτικό υλικό" :
-      currentView === "latest" ? "Όλη η ειδησεογραφική ροή" :
+      currentView === "videos" ? "Vidcasts και βίντεο" :
+      currentView === "breaking" ? "Έκτακτες ειδήσεις" :
+      currentView === "latest" ? "Ροή ειδήσεων" :
       selectedCategory === "all" ? "Τελευταία νέα" : selectedCategory;
     $("count").textContent = list.length + " άρθρα";
 
@@ -164,10 +167,11 @@
       </article>`).join("") :
       `<div class="empty">${currentView === "saved"
         ? "Δεν έχεις αποθηκεύσει ακόμη άρθρα."
-        : currentView === "videos" ? "Δεν εντοπίστηκαν δημοσιεύσεις με ετικέτα ή αναφορά σε βίντεο στα φορτωμένα άρθρα."
+        : currentView === "videos" ? "Δεν εντοπίστηκαν δημοσιεύσεις με αναφορά σε βίντεο στα φορτωμένα άρθρα."
+        : currentView === "breaking" ? "Δεν υπάρχουν αυτή τη στιγμή δημοσιεύσεις με ένδειξη έκτακτης είδησης στα φορτωμένα άρθρα."
         : "Δεν βρέθηκαν άρθρα σε αυτή την κατηγορία στα φορτωμένα αποτελέσματα."}</div>`;
 
-    $("loadmore").hidden = !hasMore || currentView === "saved" || currentView === "videos";
+    $("loadmore").hidden = !hasMore || currentView === "saved";
     $("morepanel").classList.toggle("open", currentView === "more");
     $("feed").style.display = currentView === "more" ? "none" : "grid";
     $("hero").hidden = !heroPost;
@@ -180,7 +184,7 @@
     });
   }
 
-  function safeArticleHtml(raw) {
+  function safeArticleHtml(raw, omitImage = "") {
     const allowed = new Set([
       "P", "BR", "DIV", "SPAN", "STRONG", "B", "EM", "I", "U",
       "H2", "H3", "H4", "BLOCKQUOTE", "UL", "OL", "LI",
@@ -210,6 +214,7 @@
         if (tag === "IMG") {
           const src = child.getAttribute("src") || child.getAttribute("data-src") || "";
           if (!/^https?:\/\//i.test(src)) return;
+          if (omitImage && src === omitImage) return;
           out += `<img src="${esc(src)}" alt="${esc(child.getAttribute("alt") || "")}" loading="lazy">`;
           return;
         }
@@ -236,10 +241,12 @@
   function openArticle(p) {
     if (!p) return;
     const isSaved = saved().includes(p.id);
-    const articleBody = safeArticleHtml(p.content);
+    const articleBody = safeArticleHtml(p.content, p.image);
     $("articlecontent").innerHTML = `
-      <div class="label">${esc(p.labels[0] || "Ειδήσεις")} · ${esc(dateLabel(p.date))}</div>
+      <div class="label">${esc(p.labels[0] || "Ειδήσεις")}</div>
       <h1>${esc(p.title)}</h1>
+      <div class="article-meta">${esc(dateLabel(p.date))} · LesvosPost</div>
+      ${p.image ? `<img class="articlecover" src="${esc(p.image)}" alt="" onerror="this.style.display='none'">` : ""}
       <div class="articleactions">
         <button class="action" id="saveArticle">${isSaved ? "★ Αφαίρεση από αγαπημένα" : "☆ Αποθήκευση"}</button>
         <a class="action" href="${esc(p.url)}" target="_blank" rel="noopener">Άνοιγμα στο LesvosPost ↗</a>
@@ -353,10 +360,11 @@
     if (!b) return;
     selectedCategory = b.dataset.cat;
     currentView = "home";
-    document.querySelectorAll(".cat").forEach(x =>
-      x.classList.toggle("active", x === b)
-    );
+    document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.dataset.view === "home"));
+    document.querySelectorAll(".cat").forEach(x => x.classList.toggle("active", x === b));
+    closeDrawer();
     render();
+    window.scrollTo({top:0,behavior:"smooth"});
   });
 
   $("search").addEventListener("input", e => {
@@ -375,14 +383,49 @@
     closeArticle();
     currentView = b.dataset.view;
     document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === b));
-    if (currentView === "latest") { selectedCategory = "all"; query = ""; $("search").value = ""; }
-    if (currentView === "home") { selectedCategory = "all"; query = ""; $("search").value = ""; }
+    if (["latest","home","breaking","videos","saved"].includes(currentView)) { selectedCategory = "all"; query = ""; $("search").value = ""; }
     document.querySelectorAll(".cat").forEach(x => x.classList.toggle("active", x.dataset.cat === selectedCategory));
     render();
+    closeDrawer();
     window.scrollTo({top:0,behavior:"smooth"});
   }));
 
-  document.addEventListener("keydown", e => { if (e.key === "Escape") closeArticle(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") { closeArticle(); closeDrawer(); } });
+
+  const categoryNames = Object.keys(CATEGORY_ALIASES);
+  function buildDrawer(filter = "") {
+    const q = norm(filter);
+    const names = ["Ροή ειδήσεων", ...categoryNames, "Ιστοσελίδα LesvosPost", "Σχετικά με την εφαρμογή"];
+    $("drawerLinks").innerHTML = names.filter(n => !q || norm(n).includes(q)).map(n =>
+      `<button type="button" data-drawer="${esc(n)}">${esc(n)}</button>`
+    ).join("");
+  }
+  function closeDrawer(){
+    $("drawerback").classList.remove("open");
+    $("drawerback").setAttribute("aria-hidden","true");
+    document.body.style.overflow = "";
+  }
+  $("openMenu").addEventListener("click", () => {
+    buildDrawer(); $("drawerSearch").value = "";
+    $("drawerback").classList.add("open");
+    $("drawerback").setAttribute("aria-hidden","false");
+    document.body.style.overflow = "hidden";
+  });
+  $("closeMenu").addEventListener("click", closeDrawer);
+  $("drawerback").addEventListener("click", e => { if(e.target === $("drawerback")) closeDrawer(); });
+  $("drawerSearch").addEventListener("input", e => buildDrawer(e.target.value));
+  $("drawerLinks").addEventListener("click", e => {
+    const b = e.target.closest("[data-drawer]"); if(!b) return;
+    const value = b.dataset.drawer;
+    if(value === "Ιστοσελίδα LesvosPost"){ closeDrawer(); window.open(BLOG,"_blank","noopener"); return; }
+    if(value === "Σχετικά με την εφαρμογή"){ closeDrawer(); currentView="more"; }
+    else if(value === "Ροή ειδήσεων"){ currentView="latest"; selectedCategory="all"; }
+    else { currentView="home"; selectedCategory=value; }
+    document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.view===currentView));
+    document.querySelectorAll(".cat").forEach(x=>x.classList.toggle("active",x.dataset.cat===selectedCategory));
+    closeDrawer(); render(); window.scrollTo({top:0,behavior:"smooth"});
+  });
+  $("focusSearch").addEventListener("click", () => { $("search").focus(); window.scrollTo({top:0,behavior:"smooth"}); });
 
   $("morepanel").addEventListener("click", e => {
     const b = e.target.closest("[data-more]"); if (!b) return;
