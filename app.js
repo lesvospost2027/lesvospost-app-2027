@@ -9,6 +9,7 @@
 
   let posts = [];
   let offset = 0;
+  let totalResults = Infinity;
   let hasMore = false;
   let selectedCategory = "all";
   let currentView = "home";
@@ -62,15 +63,16 @@
   const getLink = entry =>
     (entry.link || []).find(x => x.rel === "alternate")?.href || BLOG;
 
-  const upgradeImageUrl = url => String(url || "")
-    .replace(/\/s\d+(?:-c)?\//i, "/s1200/")
-    .replace(/=s\d+(?:-[a-z0-9-]+)?$/i, "=s1200");
-
+  // Prefer Blogger's original image URL. Do not rewrite thumbnail sizes blindly:
+  // some Blogger/CDN variants do not support the substituted size and can return
+  // stretched, blurred or broken images.
   const getImage = entry => {
-    if (entry.media$thumbnail?.url) return upgradeImageUrl(entry.media$thumbnail.url);
+    const original = entry.media$content?.[0]?.url;
+    if (original) return original;
     const html = entry.content?.$t || entry.summary?.$t || "";
     const m = html.match(/<img[^>]+(?:src|data-src)=["']([^"']+)/i);
-    return m ? upgradeImageUrl(m[1]) : "";
+    if (m) return m[1];
+    return entry.media$thumbnail?.url || "";
   };
 
   const getLabels = entry =>
@@ -346,6 +348,7 @@
     if (reset) {
       offset = 0;
       posts = [];
+      totalResults = Infinity;
       hasMore = false;
       loading = true;
       $("feed").innerHTML = '<div class="status">Φορτώνουμε τις τελευταίες ειδήσεις…</div>';
@@ -361,11 +364,15 @@
       );
       if (sequence !== loadSequence) return;
       const next = parse(data);
+      const reportedTotal = Number(data.feed?.openSearch$totalResults?.$t);
+      if (Number.isFinite(reportedTotal) && reportedTotal >= 0) totalResults = reportedTotal;
       const seen = new Set(posts.map(p => p.id));
       const uniqueNext = next.filter(p => !seen.has(p.id));
       posts = reset ? next : posts.concat(uniqueNext);
       offset += next.length;
-      hasMore = next.length === PAGE_SIZE;
+      // Blogger can cap a requested page below PAGE_SIZE. Use its reported
+      // total result count instead of hiding pagination prematurely.
+      hasMore = next.length > 0 && offset < totalResults;
       if (!posts.length) {
         $("feed").innerHTML = '<div class="empty">Δεν υπάρχουν διαθέσιμα άρθρα αυτή τη στιγμή.</div>';
         $("count").textContent = "0 άρθρα";
@@ -395,7 +402,7 @@
     const token = ++categorySearchToken;
     if (!category || category === "all") return;
 
-    const maxExtraPages = 12;
+    const maxExtraPages = 30;
     let pagesFetched = 0;
     while (token === categorySearchToken &&
            selectedCategory === category && currentView === "home" &&
@@ -406,7 +413,9 @@
       }
 
       const matches = posts.filter(p => matchesCategory(p, category)).length;
-      if (matches >= 8) break;
+      // Aim for a useful first screen, but continue searching if matching
+      // posts are sparse in the newest Blogger pages.
+      if (matches >= 12) break;
 
       $("count").textContent = matches
         ? `${matches} άρθρα · Αναζήτηση περισσότερων…`
@@ -414,7 +423,7 @@
       const before = offset;
       await load(false);
       if (offset > before) pagesFetched++;
-      else await new Promise(resolve => setTimeout(resolve, 250));
+      else break;
     }
 
     if (token === categorySearchToken && selectedCategory === category && currentView === "home") {
