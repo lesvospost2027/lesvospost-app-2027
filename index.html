@@ -28,7 +28,65 @@
     .bottom{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,760px);background:#101010;border-top:1px solid #303030;display:grid;grid-template-columns:repeat(5,1fr);padding:6px 5px calc(5px + var(--safe-bottom));padding-bottom:calc(5px + env(safe-area-inset-bottom, 0px));z-index:40}.tab{border:0;background:transparent;color:#888;padding:6px 1px 5px;font-size:10px;font-weight:700;display:grid;justify-items:center;gap:4px;min-width:0}.tab strong{font-size:22px;line-height:22px;font-weight:400}.tab.active{color:var(--red)}
     .morepanel{display:none;margin:0 14px 18px;padding:16px;background:#1c1c1c;border:1px solid #383838}.morepanel.open{display:block}.sharetitle{font-size:14px;font-weight:900;color:#fff;margin-bottom:12px}.morelinks{display:grid;grid-template-columns:1fr 1fr;gap:8px}.morelinks button{border:1px solid #444;background:#252525;color:#eee;padding:12px;border-radius:6px;font-weight:700;text-align:left}.footer{text-align:center;color:#777;font-size:10px;padding:18px 12px 24px;line-height:1.7}
     .drawerback{position:fixed;inset:0;background:#000b;z-index:60;display:none}.drawerback.open{display:block}.drawer{position:absolute;inset:0 auto 0 0;width:min(88vw,390px);background:#111;overflow:auto;padding:0 18px calc(24px + var(--safe-bottom));border-right:1px solid #333}.drawerhead{position:sticky;top:0;background:#111;display:flex;align-items:center;justify-content:space-between;padding:15px 0;border-bottom:1px solid #333;z-index:2}.drawerhead b{font-size:24px}.drawerhead button{border:0;background:transparent;color:#fff;font-size:26px}.drawersearch{width:100%;margin:16px 0;background:#151515;border:1px solid #555;border-radius:7px;color:#fff;padding:12px}.drawerlinks{display:grid;gap:0}.drawerlinks button{background:transparent;border:0;border-bottom:1px solid #292929;text-align:left;color:#eee;font-size:19px;font-weight:800;padding:14px 2px}.drawerlinks button:active{color:var(--orange)}.drawerfoot{color:#888;font-size:11px;padding:20px 2px}
-    .article{position:fixed;inset:0 0 calc(62px + var(--safe-bottom)) 0;background:#111;z-index:35;overflow-y:auto;overscroll-behavior:contain;display:none;color:#f4f4f4}.article.open{display:block}.articlebar{position:sticky;top:0;background:#101010;color:#fff;padding:8px 12px;display:grid;grid-template-columns:42px 1fr 42px;align-items:center;min-height:56px;z-index:3;border-bottom:1px solid #292929}.articlebar b{text-align:center;font-size:23px;letter-spacing:-1px}.articlebar b span{color:var(--red)}.back{border:0;background:transparent;color:#fff;font-size:25px;width:40px;height:40px}.articlecontent{max-width:720px;margin:auto;padding:16px 16px 34px}.articlecontent h1{font-size:30px;line-height:1.1;letter-spacing:-.6px;color:#fff;margin:8px 0 16px;font-weight:900}.articlecontent>img,.articlecontent .articlecover{display:block;width:calc(100% + 32px);max-width:none;height:auto;max-height:440px;object-fit:cover;margin:0 -16px 17px}.articlecontent .article-meta{font-size:12px;color:#aaa;margin:0 0 12px}.articlecontent p{line-height:1.7;color:#ddd}.articlebody{font-size:17px;line-height:1.75;color:#ddd;overflow-wrap:anywhere}.articlebody p{margin:0 0 17px;line-height:1.78;color:#ddd}.articlebody h2,.articlebody h3,.articlebody h4{color:#fff;line-height:1.25;margin:25px 0 12px}.articlebody img{display:block;max-width:100%;height:auto;margin:18px auto}.articlebody figure{margin:18px 0}.articlebody figcaption{font-size:12px;color:#aaa;text-align:center}.articlebody blockquote{margin:18px 0;padding:12px 16px;border-left:4px solid var(--orange);background:#202020}.articlebody ul,.articlebody ol{padding-left:24px;margin:12px 0 18px}.articlebody li{margin:7px 0}.articlebody a{color:#ff9b50;text-decoration:underline}.articlebody table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse}.articlebody th,.articlebody td{border:1px solid #555;padding:8px;text-align:left}.articleactions{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.action{border:1px solid #555;background:#202020;border-radius:5px;padding:10px 12px;color:#fff;font-weight:700;text-decoration:none}.sharebox{margin:17px 0 22px;padding:14px;background:#1c1c1c;border:1px solid #383838}.shareactions{display:flex;gap:8px;flex-wrap:wrap}.sharebtn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:9px 12px;border:1px solid #555;background:#252525;color:#fff;font-size:12px;font-weight:700;text-decoration:none}.sharebtn.share-main{background:var(--red);border-color:var(--red)}.sharefeedback{min-height:16px;margin-top:8px;font-size:11px;color:#bbb}
+    .article{position:fixed;inset:0 0 calc(62px + var(--safe-bottom)) 0;background:#111;z-index:35;overflow-y:auto;overscroll-behavior:contain;display:none;color:#f4f4f4}.article.open{display:block}.articlebar{position:sticky;top:0;background:#101010;color:#fff;padding:8px 12px;display:grid;grid-template-columns:42px 1fr 42px;align-items:center;min-height:56px;z-index:3;border-bottom:1px solid #292929}.articlebar b{text-align:center;font-size:23px;letter-spacing:-1px}.articlebar b span{color:var(--red)}.back{border:0;background:transparent;color:#fff;font-size:25px;width:40px;height:40px}.articlecontent{max-width:720px;margin:auto;padding:16px 16px 34px}.articlecontent h1{font-size:30px;line-height:1.1;letter-spacing:-.6px;color:#fff;margin:8px 0 16px;font-weight:900}.articlecontent>img,.articlecontent .articlecover{display:block;width:calc(100% + 32px);max-width:none;height:auto;max-height:440px;object-fit:cover;margin:0 -16px 17px}.articlecontent .article-meta{font-size:13px;color:#aaa;margin:0 0 14px;text-align:center}.articlecontent p{line-height:1.7;color:#ddd}.articlebody{font-size:17px;line-height:1.75;color:#ddd;overflow-wrap:anywhere}.articlebody p{margin:0 0 17px;line-height:1.78;color:#ddd}.articlebody h2,.articlebody h3,.articlebody h4{color:#fff;line-height:1.25;margin:25px 0 12px}.articlebody img{display:block;max-width:100%;height:auto;margin:18px auto}.articlebody figure{margin:18px 0}.articlebody figcaption{font-size:12px;color:#aaa;text-align:center}.articlebody blockquote{margin:18px 0;padding:12px 16px;border-left:4px solid var(--orange);background:#202020}.articlebody ul,.articlebody ol{padding-left:24px;margin:12px 0 18px}.articlebody li{margin:7px 0}.articlebody a{color:#ff9b50;text-decoration:underline}.articlebody table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse}.articlebody th,.articlebody td{border:1px solid #555;padding:8px;text-align:left}.articleactions{display:flex;gap:8px;flex-wrap:wrap;margin:15px 0}.action{border:1px solid #555;background:#202020;border-radius:5px;padding:10px 12px;color:#fff;font-weight:700;text-decoration:none}.sharebox{margin:17px 0 22px;padding:14px;background:#1c1c1c;border:1px solid #383838}.shareactions{display:flex;gap:8px;flex-wrap:wrap}.sharebtn{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:9px 12px;border:1px solid #555;background:#252525;color:#fff;font-size:12px;font-weight:700;text-decoration:none}.sharebtn.share-main{background:var(--red);border-color:var(--red)}.sharefeedback{min-height:16px;margin-top:8px;font-size:11px;color:#bbb}
+
+    /* Editorial redesign inspired by premium news apps, using LesvosPost identity. */
+    .appbar{height:64px;grid-template-columns:52px 1fr 52px;padding:0 14px;background:#0d0d0d}
+    .wordmark{font-size:29px;letter-spacing:-1.6px}
+    .headbtn{font-size:27px}
+    .breaking{padding:10px 16px;font-size:12px;background:#1d1d1d}
+    .breaking b{background:var(--orange);border-radius:3px;padding:5px 9px}
+    .intro{padding:25px 20px 20px;background:linear-gradient(180deg,#202020 0%,#111 100%)}
+    .eyebrow{font-size:11px;letter-spacing:.16em;color:var(--orange)}
+    .intro h1{font-size:30px;line-height:1.08;max-width:620px}
+    .intro p{font-size:14px;line-height:1.5}
+    .tools{padding:14px 16px 10px}
+    .search{min-height:54px;font-size:16px;border-radius:12px}
+    .iconbtn{min-width:54px;font-size:19px;border-radius:12px}
+    .cats{padding:10px 16px 15px;gap:9px}
+    .cat{font-size:13px;padding:11px 15px;border-radius:8px}
+    .cat.active{background:var(--orange);border-color:var(--orange)}
+    .sectionhead{padding:17px 18px 14px}
+    .sectionhead h2{font-size:24px}
+    .hero{margin:0 14px 24px;border-radius:13px;background:#202020}
+    .hero img{max-height:460px;aspect-ratio:16/10}
+    .hero-copy{padding:18px 17px 20px}
+    .hero-label,.label{color:var(--orange)}
+    .hero h2{font-size:29px;line-height:1.13}
+    .feed{padding:0 16px}
+    .card{padding:0 0 19px;margin:0 0 19px}
+    .thumb{border-radius:7px;aspect-ratio:16/9;max-height:420px;margin-bottom:13px}
+    .card h3{font-size:22px;line-height:1.2}
+    .meta{font-size:12px}
+    .loadmore{font-size:16px;padding:14px 25px;border-radius:8px;background:#242424}
+    .bottom{height:72px;padding:7px 5px calc(7px + var(--safe-bottom));}
+    .tab{font-size:11px;gap:5px}
+    .tab strong{font-size:25px;line-height:25px}
+    .tab.active{color:var(--orange)}
+    .drawer{width:min(90vw,410px);padding-left:22px;padding-right:22px;background:#111}
+    .drawerhead b{font-size:27px}
+    .drawerlinks button{font-size:20px;padding:16px 2px;border-bottom:1px solid #252525}
+    .drawerfoot{font-size:12px;line-height:1.8}
+    .articlebar{height:62px}
+    .articlecontent{padding:20px 18px 40px}
+    .articlecontent h1{font-size:32px;line-height:1.13;text-align:center;margin:15px 0 17px}
+    .articlecontent .articlecover{width:calc(100% + 36px);margin:18px -18px 22px;max-height:none}
+    .articlebody{font-size:18px;line-height:1.8}
+    .articlebody p{line-height:1.8;margin-bottom:20px}
+    .footer{font-size:12px;padding:30px 20px 35px;line-height:1.9;border-top:1px solid #292929;margin-top:12px}
+    .missed-wrap{padding:12px 0 22px}
+    .missed-wrap[hidden]{display:none}
+    .editorial-heading{display:flex;align-items:center;gap:10px;padding:10px 18px 14px}
+    .editorial-heading span{width:10px;height:10px;border-radius:50%;background:var(--orange);flex:0 0 auto}
+    .editorial-heading h2{font-size:23px;margin:0;font-weight:900}
+    .missed-strip{display:flex;gap:12px;overflow-x:auto;padding:0 16px 8px;scroll-snap-type:x mandatory;scrollbar-width:none}
+    .missed-strip::-webkit-scrollbar{display:none}
+    .missed-card{flex:0 0 min(78vw,300px);border:1px solid #444;border-radius:10px;overflow:hidden;background:#1b1b1b;scroll-snap-align:start;color:#fff;text-align:left;padding:0;cursor:pointer}
+    .missed-card img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+    .missed-card b{display:block;font-size:16px;line-height:1.3;padding:13px 13px 16px}
+    .missed-card .missed-noimg{height:150px;background:#292929}
+    @media(max-width:390px){.intro h1{font-size:27px}.hero h2{font-size:26px}.card h3{font-size:20px}.articlecontent h1{font-size:28px}}
+
     @media(min-width:620px){.app{border-left:1px solid #292929;border-right:1px solid #292929}.feed{display:grid;grid-template-columns:1fr 1fr;gap:18px}.card{border-bottom:0;background:#1b1b1b}.card .thumb{aspect-ratio:16/10}.cardbody{padding:0 12px 13px}.card h3{font-size:18px}.hero h2{font-size:32px}}
     @media(max-width:390px){.intro h1{font-size:23px}.hero h2{font-size:24px}.card h3{font-size:19px}.articlecontent h1{font-size:27px}.articlebody{font-size:16px}}
     @supports (-webkit-touch-callout:none){
@@ -58,6 +116,7 @@
     <button class="cat active" data-cat="all">Όλα</button><button class="cat" data-cat="Λέσβος">Λέσβος</button><button class="cat" data-cat="Μυτιλήνη">Μυτιλήνη</button><button class="cat" data-cat="Δυτική Λέσβος">Δυτική Λέσβος</button><button class="cat" data-cat="Πολιτική">Πολιτική</button><button class="cat" data-cat="Ελλάδα">Ελλάδα</button><button class="cat" data-cat="Κόσμος">Κόσμος</button><button class="cat" data-cat="Κοινωνία">Κοινωνία</button><button class="cat" data-cat="Life Style">Life Style</button><button class="cat" data-cat="Οικονομία">Οικονομία</button><button class="cat" data-cat="Επιχειρείν">Επιχειρείν</button><button class="cat" data-cat="Αθλητισμός">Αθλητισμός</button><button class="cat" data-cat="Πολιτισμός">Πολιτισμός</button><button class="cat" data-cat="Εκδηλώσεις">Εκδηλώσεις</button><button class="cat" data-cat="Ανακοινώσεις">Ανακοινώσεις</button><button class="cat" data-cat="Ρεπορτάζ">Ρεπορτάζ</button>
   </nav>
   <section id="hero" class="hero" hidden></section>
+  <section class="missed-wrap" id="missedWrap" hidden><div class="editorial-heading"><span></span><h2>Αν τα χάσατε</h2></div><div class="missed-strip" id="missedStrip"></div></section>
   <div class="sectionhead"><h2 id="heading">Τελευταίες ειδήσεις</h2><span id="count">Φόρτωση…</span></div>
   <div class="morepanel" id="morepanel"><div class="sharetitle">Περισσότερα από το LesvosPost</div><div class="morelinks"><button type="button" data-more="site">Ιστοσελίδα LesvosPost ↗</button><button type="button" data-more="refresh">Ανανέωση ειδήσεων ↻</button><button type="button" data-more="categories">Κατηγορίες ειδήσεων</button><button type="button" data-more="about">Σχετικά με την εφαρμογή</button></div><p class="meta" id="aboutText">Επίσημη εφαρμογή LesvosPost Media Group · Πιλοτική έκδοση 2027.</p></div>
   <section class="video-panel" id="videoPanel" hidden aria-label="LesvosPost Web TV"></section>
