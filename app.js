@@ -4,6 +4,9 @@
   const BLOG = "https://www.lesvospost.com";
   const FEED_URL = BLOG + "/feeds/posts/default";
   const PAGE_SIZE = 30;
+  const EDITORIAL_PAGE_SIZE = 100;
+  const EDITORIAL_MAX_PAGES = 30;
+  const EDITORIAL_CACHE_KEY = "lp_editorial_archive_v26";
   const POSTS_CACHE_KEY = "lp_posts_cache_v23";
   const VIDEOS_CACHE_KEY = "lp_youtube_videos_v1";
   const YOUTUBE_CHANNEL_ID = "UCamM7x0jajjiq5bOnGOmpGQ";
@@ -14,11 +17,15 @@
   let loading = false;
 
   let posts = [];
+  let editorialArchivePosts = [];
+  let editorialArchiveLoading = false;
+  let editorialArchiveLoaded = false;
   let offset = 0;
   let totalResults = Infinity;
   let hasMore = false;
   let selectedCategory = "all";
   let currentView = "home";
+  let selectedEditorialColumn = null;
   let query = "";
 
   const $ = id => document.getElementById(id);
@@ -53,6 +60,107 @@
     "Ανακοινώσεις": ["Ανακοινώσεις", "Δελτία Τύπου"],
     "Ρεπορτάζ": ["LesvosPost Ρεπορτάζ", "Ρεπορτάζ", "ΘΕΜΑ LESVOSPOST", "Έρευνα", "Αποκλειστικό"]
   };
+
+  const EDITORIAL_COLUMNS = [
+    { name: "Πολιτικό Σαλόνι", aliases: ["Πολιτικό Σαλόνι"], kicker: "ΠΟΛΙΤΙΚΗ ΑΝΑΛΥΣΗ" },
+    { name: "Η Εβδομάδα Αλλιώς", aliases: ["Η Εβδομάδα Αλλιώς"], kicker: "ΑΠΟΨΗ" },
+    { name: "ΣΑΝ ΣΗΜΕΡΑ", aliases: ["ΣΑΝ ΣΗΜΕΡΑ"], kicker: "ΑΠΟ ΤΟ ΑΡΧΕΙΟ" },
+    { name: "Business Hub", aliases: ["Business Hub", "Επιχειρείν στη Λέσβο"], kicker: "ΕΠΙΧΕΙΡΕΙΝ" },
+    { name: "Βασιλιάς Λεμούριος", aliases: ["Βασιλιάς Λεμούριος", "Βασιλιά Λεμούριου"], kicker: "ΣΤΗΛΗ" }
+  ];
+
+  function belongsToColumn(post, column) {
+    const labels = (post.labels || []).map(norm);
+    return column.aliases.some(alias => {
+      const target = norm(alias);
+      return labels.some(label => label === target || label.includes(target) || target.includes(label));
+    });
+  }
+
+  function mergeEditorialPosts() {
+    const byId = new Map();
+    [...posts, ...editorialArchivePosts].forEach(post => byId.set(post.id, post));
+    return [...byId.values()];
+  }
+  function findAnyPost(id) {
+    return mergeEditorialPosts().find(post => post.id === id);
+  }
+
+  // Fetch older Blogger pages in the background so every editorial column can
+  // surface archive pieces that are no longer in the newest 30-item feed.
+  async function loadEditorialArchive() {
+    if (editorialArchiveLoading || editorialArchiveLoaded) return;
+    editorialArchiveLoading = true;
+    try {
+      try {
+        const cached = JSON.parse(localStorage.getItem(EDITORIAL_CACHE_KEY) || "[]");
+        if (Array.isArray(cached)) editorialArchivePosts = cached;
+      } catch {}
+      if (currentView === "home") render();
+
+      const counts = () => EDITORIAL_COLUMNS.map(column =>
+        mergeEditorialPosts().filter(post => belongsToColumn(post, column)).length
+      );
+      let start = 1;
+      let foundPages = 0;
+      let exhausted = false;
+      while (foundPages < EDITORIAL_MAX_PAGES && !exhausted) {
+        const currentCounts = counts();
+        if (currentCounts.every(count => count >= 5)) break;
+        const data = await jsonp(FEED_URL + "?max-results=" + EDITORIAL_PAGE_SIZE + "&start-index=" + start + "&_=" + Date.now());
+        const batch = parse(data);
+        if (!batch.length) { exhausted = true; break; }
+        const known = new Set(mergeEditorialPosts().map(post => post.id));
+        const matches = batch.filter(post => EDITORIAL_COLUMNS.some(column => belongsToColumn(post, column)) && !known.has(post.id));
+        if (matches.length) editorialArchivePosts = editorialArchivePosts.concat(matches);
+        try { localStorage.setItem(EDITORIAL_CACHE_KEY, JSON.stringify(editorialArchivePosts.slice(-500))); } catch {}
+        start += batch.length;
+        foundPages++;
+        if (currentView === "home") render();
+        if (batch.length < EDITORIAL_PAGE_SIZE) exhausted = true;
+      }
+      editorialArchiveLoaded = true;
+      if (currentView === "home") render();
+    } catch (error) {
+      // A failed archive lookup must never interfere with the main news feed.
+      editorialArchiveLoaded = false;
+    } finally {
+      editorialArchiveLoading = false;
+    }
+  }
+
+  function renderEditorialColumns(isHome) {
+    const wrap = $("columnsWrap");
+    if (!wrap) return;
+    if (!isHome) { wrap.hidden = true; return; }
+    const editorialPosts = mergeEditorialPosts();
+    const sections = EDITORIAL_COLUMNS.map(column => ({
+      column,
+      post: editorialPosts.filter(post => belongsToColumn(post, column)).sort((a,b) => new Date(b.date)-new Date(a.date))[0]
+    })).filter(item => item.post);
+    wrap.hidden = sections.length === 0;
+    if (!sections.length) return;
+    $("columnsGrid").innerHTML = sections.map(({column,post}) => `
+      <button class="column-card ${post.image ? "" : "no-image"}" type="button" data-column-post="${esc(post.id)}">
+        ${post.image ? `<img src="${esc(post.image)}" alt="" loading="lazy" onerror="this.style.display='none'">` : ""}
+        <span class="column-copy"><span class="column-kicker">${esc(column.kicker)}</span><b>${esc(post.title)}</b><small>${esc(column.name)} · ${esc(dateLabel(post.date))}</small></span>
+      </button>`).join("");
+    $("columnsGrid").querySelectorAll("[data-column-post]").forEach(button => button.addEventListener("click", () => {
+      const post = findAnyPost(button.dataset.columnPost);
+      if (post) openArticle(post);
+    }));
+    $("columnsAll").innerHTML = sections.map(({column}) => `<button class="column-chip" type="button" data-column-filter="${esc(column.name)}">${esc(column.name)} →</button>`).join("");
+    $("columnsAll").querySelectorAll("[data-column-filter]").forEach(button => button.addEventListener("click", () => {
+      const column = EDITORIAL_COLUMNS.find(item => item.name === button.dataset.columnFilter);
+      if (!column) return;
+      selectedCategory = "all";
+      selectedEditorialColumn = column;
+      currentView = "column";
+      render();
+      window.scrollTo({top:0,behavior:"smooth"});
+    }));
+  }
+
 
   const saved = () => {
     try { return JSON.parse(localStorage.getItem("lp_saved") || "[]"); }
@@ -148,17 +256,19 @@
   }
 
   function render() {
-    const list = posts.filter(p => {
+    const sourcePosts = currentView === "column" ? mergeEditorialPosts() : posts;
+    const list = sourcePosts.filter(p => {
       const catOk = matchesCategory(p, selectedCategory);
       const q = norm(query);
       const searchable = norm([p.title, p.summary, ...p.labels].join(" "));
       const queryOk = !q || searchable.includes(q);
       const savedOk = currentView !== "saved" || saved().includes(p.id);
+      const columnOk = currentView !== "column" || (selectedEditorialColumn && belongsToColumn(p, selectedEditorialColumn));
       const haystack = [p.title, p.summary, p.fullText, ...p.labels].join(" ");
       const videoOk = currentView !== "videos";
       const videoText = norm(haystack);
       const breakingOk = currentView !== "breaking" || ["εκτακτο", "εκτακτη", "επείγον", "breaking"].some(x => videoText.includes(norm(x)));
-      return catOk && queryOk && savedOk && videoOk && breakingOk;
+      return catOk && queryOk && savedOk && columnOk && videoOk && breakingOk;
     });
 
     const isHome = currentView === "home" && selectedCategory === "all" && !query;
@@ -177,19 +287,23 @@
         <b>${esc(p.title)}</b>
       </button>`).join("");
     $("missedStrip").querySelectorAll("[data-missed-id]").forEach(card => {
-      card.addEventListener("click", () => openArticle(posts.find(p => p.id === card.dataset.missedId)));
+      card.addEventListener("click", () => openArticle(findAnyPost(card.dataset.missedId)));
     });
+
+    renderEditorialColumns(isHome);
 
     $("heading").textContent =
       currentView === "saved" ? "Αγαπημένα άρθρα" :
       currentView === "videos" ? "Vidcasts και βίντεο" :
       currentView === "breaking" ? "Έκτακτες ειδήσεις" :
       currentView === "latest" ? "Ροή ειδήσεων" :
+      currentView === "column" ? (selectedEditorialColumn?.name || "Γνώμη – Στήλες") :
       selectedCategory === "all" ? "Τελευταία νέα" : selectedCategory;
     $("count").textContent = currentView === "videos" ? "LesvosPost Web TV" : list.length + " άρθρα";
     $("videoPanel").hidden = currentView !== "videos";
     if (currentView === "videos") {
       $("hero").hidden = true;
+      if ($("columnsWrap")) $("columnsWrap").hidden = true;
       $("feed").style.display = "none";
       $("loadmore").hidden = true;
       loadYouTubeVideos();
@@ -439,6 +553,7 @@
       } else {
         render();
       }
+      if (reset && posts.length) setTimeout(() => loadEditorialArchive(), 900);
     } catch (e) {
       if (sequence !== loadSequence) return;
       if (reset && attempt < 4) {
@@ -594,6 +709,7 @@
     const b = e.target.closest("[data-cat]");
     if (!b) return;
     selectedCategory = b.dataset.cat;
+    selectedEditorialColumn = null;
     currentView = "home";
     document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x.dataset.view === "home"));
     document.querySelectorAll(".cat").forEach(x => x.classList.toggle("active", x === b));
@@ -619,6 +735,7 @@
   document.querySelectorAll(".tab").forEach(b => b.addEventListener("click", () => {
     closeArticle();
     currentView = b.dataset.view;
+    selectedEditorialColumn = null;
     document.querySelectorAll(".tab").forEach(x => x.classList.toggle("active", x === b));
     if (["latest","home","breaking","videos","saved"].includes(currentView)) { selectedCategory = "all"; query = ""; $("search").value = ""; }
     document.querySelectorAll(".cat").forEach(x => x.classList.toggle("active", x.dataset.cat === selectedCategory));
@@ -657,7 +774,7 @@
     if(value === "Ιστοσελίδα LesvosPost"){ closeDrawer(); window.open(BLOG,"_blank","noopener"); return; }
     if(value === "Σχετικά με την εφαρμογή"){ closeDrawer(); currentView="more"; }
     else if(value === "Ροή ειδήσεων"){ currentView="latest"; selectedCategory="all"; }
-    else { currentView="home"; selectedCategory=value; }
+    else { currentView="home"; selectedEditorialColumn=null; selectedCategory=value; }
     document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.view===currentView));
     document.querySelectorAll(".cat").forEach(x=>x.classList.toggle("active",x.dataset.cat===selectedCategory));
     closeDrawer(); render(); window.scrollTo({top:0,behavior:"smooth"});
