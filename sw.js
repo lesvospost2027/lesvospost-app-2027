@@ -1,5 +1,5 @@
-const CACHE = "lesvospost-pwa-v26-editorial-archive";
-const CORE = ["./", "./index.html", "./app.js", "./manifest.webmanifest", "./assets/icon-192.png", "./assets/icon-512.png", "./assets/lesvospost-app-header.webp"];
+const CACHE = "lesvospost-pwa-v27-direct-ad-manager";
+const CORE = ["./", "./index.html", "./app.js", "./ads-config.js", "./manifest.webmanifest", "./assets/icon-192.png", "./assets/icon-512.png", "./assets/lesvospost-app-header.webp"];
 
 self.addEventListener("install", event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)).then(() => self.skipWaiting()));
@@ -14,7 +14,7 @@ self.addEventListener("fetch", event => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
 
-  const isAppShell = url.pathname.endsWith("/app.js") || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/");
+  const isAppShell = url.pathname.endsWith("/app.js") || url.pathname.endsWith("/ads-config.js") || url.pathname.endsWith("/index.html") || url.pathname.endsWith("/");
   if (isAppShell) {
     event.respondWith(fetch(request, { cache: "no-store" }).then(response => {
       if (response.ok) caches.open(CACHE).then(cache => cache.put(request, response.clone()));

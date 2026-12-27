@@ -34,6 +34,13 @@
   }[c]));
 
   // Greek-safe normalization: ignores accents, case, punctuation and extra spaces.
+  const adConfig = Array.isArray(window.LP_ADS) ? window.LP_ADS : [];
+  const adSeen = new Set();
+  function activeAd(slot) { const n=new Date(); return adConfig.find(a=>a&&a.enabled!==false&&a.slot===slot&&a.image&&a.link&&(!a.start||new Date(a.start+"T00:00:00")<=n)&&(!a.end||new Date(a.end+"T23:59:59")>=n)); }
+  function adMarkup(slot, cls="") { const a=activeAd(slot); if(!a)return ""; const id=String(a.id||a.title||slot); if(!adSeen.has(slot+id)){adSeen.add(slot+id);try{const k="lp_ad_stats_v1",v=JSON.parse(localStorage.getItem(k)||"{}");v[id]=v[id]||{impressions:0,clicks:0};v[id].impressions++;localStorage.setItem(k,JSON.stringify(v));}catch(e){}} return `<div class="${cls}"><div class="ad-label">ΔΙΑΦΗΜΙΣΗ</div><a class="ad-card" href="${esc(a.link)}" target="_blank" rel="noopener sponsored" data-ad-id="${esc(id)}"><img src="${esc(a.image)}" alt="${esc(a.title||"Χορηγός LesvosPost")}" loading="lazy"><div class="ad-copy"><b>${esc(a.title||"Χορηγός LesvosPost")}</b>${a.subtitle?`<span>${esc(a.subtitle)}</span>`:""}</div></a><div class="ad-disclosure">Χορηγούμενη καταχώριση</div></div>`; }
+  function bindAdClicks(root=document) { root.querySelectorAll("[data-ad-id]:not([data-ad-bound])").forEach(a=>{a.dataset.adBound="1";a.addEventListener("click",()=>{try{const k="lp_ad_stats_v1",v=JSON.parse(localStorage.getItem(k)||"{}"),id=a.dataset.adId;v[id]=v[id]||{impressions:0,clicks:0};v[id].clicks++;localStorage.setItem(k,JSON.stringify(v));}catch(e){}});}); }
+  function refreshAdSlots() { const e=$("homeTopAd");if(e){e.innerHTML=adMarkup("home_top");e.classList.toggle("is-visible",!!e.innerHTML);bindAdClicks(e);} }
+
   const norm = value => String(value ?? "")
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
@@ -291,6 +298,7 @@
     });
 
     renderEditorialColumns(isHome);
+    refreshAdSlots();
 
     $("heading").textContent =
       currentView === "saved" ? "Αγαπημένα άρθρα" :
@@ -312,7 +320,7 @@
     $("feed").style.display = currentView === "more" ? "none" : "grid";
 
     const visibleList = heroPost ? list.slice(1) : list;
-    $("feed").innerHTML = visibleList.length ? visibleList.map(p => `
+    $("feed").innerHTML = visibleList.length ? visibleList.map((p,i) => `
       <article class="card" data-id="${esc(p.id)}" tabindex="0" role="button" aria-label="${esc(p.title)}">
         ${p.image
           ? `<img class="thumb" src="${esc(p.image)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">`
@@ -322,13 +330,14 @@
           <h3>${esc(p.title)}</h3>
           <div class="meta">${esc(dateLabel(p.date))}</div>
         </div>
-      </article>`).join("") :
+      </article>${(i+1)%5===0 ? adMarkup("feed_inline","ad-inline") : ""}`).join("") :
       `<div class="empty">${currentView === "saved"
         ? "Δεν έχεις αποθηκεύσει ακόμη άρθρα."
         : currentView === "videos" ? "Δεν εντοπίστηκαν δημοσιεύσεις με αναφορά σε βίντεο στα φορτωμένα άρθρα."
         : currentView === "breaking" ? "Δεν υπάρχουν αυτή τη στιγμή δημοσιεύσεις με ένδειξη έκτακτης είδησης στα φορτωμένα άρθρα."
         : "Δεν βρέθηκαν άρθρα σε αυτή την κατηγορία στα φορτωμένα αποτελέσματα."}</div>`;
 
+    bindAdClicks($("feed"));
     $("loadmore").hidden = !hasMore || currentView === "saved";
     $("morepanel").classList.toggle("open", currentView === "more");
     $("feed").style.display = currentView === "more" ? "none" : "grid";
@@ -409,6 +418,7 @@
         <button class="action" id="saveArticle">${isSaved ? "★ Αφαίρεση από αγαπημένα" : "☆ Αποθήκευση"}</button>
         <a class="action" href="${esc(p.url)}" target="_blank" rel="noopener">Άνοιγμα στο LesvosPost ↗</a>
       </div>
+      ${adMarkup("article_top","article-ad")}
       <div class="sharebox" aria-label="Κοινοποίηση άρθρου">
         <div class="sharetitle">Κοινοποίησε το άρθρο</div>
         <div class="shareactions">
@@ -423,6 +433,7 @@
       </div>
       <div class="articlebody">${articleBody || `<p>${esc(p.summary)}</p>`}</div>`;
 
+    bindAdClicks($("articlecontent"));
     const shareUrl = p.url;
     const shareText = p.title + " – LesvosPost";
     $("shareFacebook").href = "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(shareUrl);
