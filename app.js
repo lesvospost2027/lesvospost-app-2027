@@ -387,24 +387,39 @@
     }
   }
 
-  // When a category is selected, fetch a few additional Blogger pages in the
-  // background so users do not have to press “Περισσότερα άρθρα” just to see
-  // the first matching stories. This works the same in Android Chrome and iOS Safari.
+  // Category auto-fill: keep fetching Blogger pages in the background until
+  // matching stories appear. Wait for any in-flight initial request instead
+  // of silently skipping the category search.
+  let categorySearchToken = 0;
   async function fillCategory(category) {
+    const token = ++categorySearchToken;
     if (!category || category === "all") return;
+
+    const maxExtraPages = 12;
     let pagesFetched = 0;
-    const targetMatches = 8;
-    const maxExtraPages = 20;
-    while (
-      selectedCategory === category && currentView === "home" &&
-      hasMore && !loading && pagesFetched < maxExtraPages &&
-      posts.filter(p => matchesCategory(p, category)).length < targetMatches
-    ) {
-      $("count").textContent = "Αναζήτηση άρθρων…";
+    while (token === categorySearchToken &&
+           selectedCategory === category && currentView === "home" &&
+           pagesFetched < maxExtraPages && hasMore) {
+      if (loading) {
+        await new Promise(resolve => setTimeout(resolve, 250));
+        continue;
+      }
+
+      const matches = posts.filter(p => matchesCategory(p, category)).length;
+      if (matches >= 8) break;
+
+      $("count").textContent = matches
+        ? `${matches} άρθρα · Αναζήτηση περισσότερων…`
+        : "Αναζήτηση άρθρων…";
+      const before = offset;
       await load(false);
-      pagesFetched++;
+      if (offset > before) pagesFetched++;
+      else await new Promise(resolve => setTimeout(resolve, 250));
     }
-    if (selectedCategory === category && currentView === "home") render();
+
+    if (token === categorySearchToken && selectedCategory === category && currentView === "home") {
+      render();
+    }
   }
 
   $("categories").addEventListener("click", e => {
