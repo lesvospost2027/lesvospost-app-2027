@@ -673,9 +673,14 @@
     if (b.dataset.more === "about") $("aboutText").textContent = "Η επίσημη πιλοτική εφαρμογή του LesvosPost Media Group. Η Λέσβος σε πρώτο πλάνο.";
   });
 
-  $("today").textContent = new Date().toLocaleDateString("el-GR", {
-    weekday: "short", day: "numeric", month: "short"
-  });
+  // The app shell does not contain a #today element. Guard this optional
+  // date label so a missing decorative node cannot abort startup feed loading.
+  const todayLabel = $("today");
+  if (todayLabel) {
+    todayLabel.textContent = new Date().toLocaleDateString("el-GR", {
+      weekday: "short", day: "numeric", month: "short"
+    });
+  }
 
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
