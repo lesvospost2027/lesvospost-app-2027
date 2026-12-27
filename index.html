@@ -44,6 +44,8 @@
       input[type="search"]{-webkit-appearance:none;border-radius:10px}
     }
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+
+    .video-panel{padding:0 14px 28px}.video-panel[hidden]{display:none!important}.video-brand{display:flex;align-items:center;gap:12px;padding:8px 0 16px}.video-brand>span{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#e62117;color:#fff;font-size:19px}.video-brand b{display:block;color:#fff;font-size:16px;letter-spacing:.04em}.video-brand small,.video-feature small,.video-row small{display:block;color:#999;font-size:11px;margin-top:5px}.video-feature{background:#1d1d1d;border:1px solid #333;padding:10px;margin-bottom:16px}.video-poster{display:block;position:relative;width:100%;padding:0;border:0;background:#000;cursor:pointer}.video-poster img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}.video-poster span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:62px;height:44px;border-radius:12px;background:#e62117;color:#fff;font-size:24px}.video-feature iframe{display:block;width:100%;aspect-ratio:16/9;border:0}.video-feature h3{font-size:18px;line-height:1.3;margin:12px 0 4px;color:#fff}.video-list{display:grid;gap:10px}.video-row{display:grid;grid-template-columns:116px 1fr 24px;gap:10px;align-items:center;text-align:left;background:#1b1b1b;border:1px solid #333;padding:8px;color:#fff;cursor:pointer}.video-row img{width:116px;aspect-ratio:16/9;object-fit:cover}.video-row b{font-size:13px;line-height:1.3}.video-row i{color:#ed1c24;font-style:normal}.video-channel-link,.video-empty a{display:block;margin:18px 0;padding:14px;text-align:center;background:#242424;border:1px solid #444;color:#ff9b50;text-decoration:none;font-weight:800}.video-empty{margin:12px 0;padding:18px;background:#202020;border:1px solid #393939;color:#bbb;line-height:1.6}.video-empty a{margin-bottom:0}
   </style>
 </head>
 <body>
@@ -58,6 +60,7 @@
   <section id="hero" class="hero" hidden></section>
   <div class="sectionhead"><h2 id="heading">Τελευταίες ειδήσεις</h2><span id="count">Φόρτωση…</span></div>
   <div class="morepanel" id="morepanel"><div class="sharetitle">Περισσότερα από το LesvosPost</div><div class="morelinks"><button type="button" data-more="site">Ιστοσελίδα LesvosPost ↗</button><button type="button" data-more="refresh">Ανανέωση ειδήσεων ↻</button><button type="button" data-more="categories">Κατηγορίες ειδήσεων</button><button type="button" data-more="about">Σχετικά με την εφαρμογή</button></div><p class="meta" id="aboutText">Επίσημη εφαρμογή LesvosPost Media Group · Πιλοτική έκδοση 2027.</p></div>
+  <section class="video-panel" id="videoPanel" hidden aria-label="LesvosPost Web TV"></section>
   <main class="feed" id="feed"><div class="status">Φορτώνουμε τις τελευταίες ειδήσεις του LesvosPost…</div></main>
   <button class="loadmore" id="loadmore" type="button" hidden>Περισσότερα άρθρα</button>
   <div class="footer">LESVOSPOST · Η Λέσβος σε πρώτο πλάνο<br>Πιλοτική έκδοση 2027<br>Μια δημιουργία της <strong>LesvosPost Media Group</strong></div>
@@ -67,6 +70,6 @@
 </nav>
 <div class="drawerback" id="drawerback" aria-hidden="true"><aside class="drawer" role="dialog" aria-modal="true" aria-label="Μενού LesvosPost"><div class="drawerhead"><b>LesvosPost<span style="color:#ed1c24">.</span></b><button id="closeMenu" aria-label="Κλείσιμο μενού">×</button></div><input class="drawersearch" id="drawerSearch" placeholder="Αναζήτηση κατηγορίας…"><div class="drawerlinks" id="drawerLinks"></div><div class="drawerfoot">Η Λέσβος σε πρώτο πλάνο<br>LesvosPost Media Group</div></aside></div>
 <section class="article" id="article" aria-modal="true" role="dialog"><div class="articlebar"><button class="back" id="back" type="button" aria-label="Πίσω">‹</button><b>LesvosPost<span>.</span></b><span></span></div><div class="articlecontent" id="articlecontent"></div></section>
-<script src="./app.js?v=18"></script>
+<script src="./app.js?v=19"></script>
 </body>
 </html>
