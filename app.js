@@ -4,7 +4,7 @@
   const BLOG = "https://www.lesvospost.com";
   const FEED_URL = BLOG + "/feeds/posts/default";
   const PAGE_SIZE = 30;
-  const POSTS_CACHE_KEY = "lp_posts_cache_v19";
+  const POSTS_CACHE_KEY = "lp_posts_cache_v20";
   const VIDEOS_CACHE_KEY = "lp_youtube_videos_v1";
   const YOUTUBE_CHANNEL_ID = "UCamM7x0jajjiq5bOnGOmpGQ";
   const YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@LesvosPostcomWEBTV/videos";
@@ -390,8 +390,9 @@
 
       // Blogger occasionally answers the first request with an empty feed.
       // Retry automatically before treating it as a genuine empty result.
-      if (reset && next.length === 0 && attempt < 2) {
-        await wait(attempt === 0 ? 900 : 1800);
+      if (reset && next.length === 0 && attempt < 4) {
+        const retryDelays = [1200, 2500, 4000, 6000];
+        await wait(retryDelays[Math.min(attempt, retryDelays.length - 1)]);
         if (sequence === loadSequence) {
           loading = false;
           return load(true, attempt + 1);
@@ -429,8 +430,9 @@
       }
     } catch (e) {
       if (sequence !== loadSequence) return;
-      if (reset && attempt < 2) {
-        await wait(attempt === 0 ? 900 : 1800);
+      if (reset && attempt < 4) {
+        const retryDelays = [1200, 2500, 4000, 6000];
+        await wait(retryDelays[Math.min(attempt, retryDelays.length - 1)]);
         if (sequence === loadSequence) {
           loading = false;
           return load(true, attempt + 1);
@@ -659,5 +661,8 @@
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
 
-  load(true);
+  // Delay the very first feed request slightly so the installed PWA and its
+  // network connection are ready before contacting Blogger. Retry logic above
+  // then handles transient empty responses or connection failures.
+  wait(700).then(() => load(true));
 })();
