@@ -355,43 +355,72 @@
     document.body.style.overflow = "hidden";
   }
 
-  async function load(reset = true) {
-    // Ignore duplicate taps while the same page is loading. A refresh starts a
-    // new sequence so an older response cannot overwrite newer results.
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+  async function load(reset = true, attempt = 0) {
+    // A refresh supersedes an older request; pagination never overlaps.
     if (loading && !reset) return;
     const sequence = reset ? ++loadSequence : loadSequence;
+    let cachedPosts = [];
+
     if (reset) {
+      try {
+        const cached = JSON.parse(localStorage.getItem(POSTS_CACHE_KEY) || "[]");
+        if (Array.isArray(cached)) cachedPosts = cached;
+      } catch {}
       offset = 0;
-      if (!posts.length) {
-        try { const cached = JSON.parse(localStorage.getItem(POSTS_CACHE_KEY) || "[]"); if (Array.isArray(cached)) posts = cached; } catch {}
-      }
       totalResults = Infinity;
       hasMore = false;
-      loading = true;
+      // Keep the last known-good feed visible during refresh/startup.
+      if (!posts.length && cachedPosts.length) posts = cachedPosts;
       if (!posts.length) $("feed").innerHTML = '<div class="status">Φορτώνουμε τις τελευταίες ειδήσεις…</div>';
       else render();
-    } else {
-      loading = true;
     }
 
-    $("count").textContent = "Ενημέρωση…";
+    loading = true;
+    $("count").textContent = posts.length ? posts.length + " άρθρα · ενημέρωση…" : "Ενημέρωση…";
     $("loadmore").disabled = true;
+
     try {
       const data = await jsonp(
         FEED_URL + "?max-results=" + PAGE_SIZE + "&start-index=" + (offset + 1) + "&_=" + Date.now()
       );
       if (sequence !== loadSequence) return;
       const next = parse(data);
+
+      // Blogger occasionally answers the first request with an empty feed.
+      // Retry automatically before treating it as a genuine empty result.
+      if (reset && next.length === 0 && attempt < 2) {
+        await wait(attempt === 0 ? 900 : 1800);
+        if (sequence === loadSequence) {
+          loading = false;
+          return load(true, attempt + 1);
+        }
+        return;
+      }
+
       const reportedTotal = Number(data.feed?.openSearch$totalResults?.$t);
       if (Number.isFinite(reportedTotal) && reportedTotal >= 0) totalResults = reportedTotal;
+
+      if (reset && next.length === 0 && cachedPosts.length) {
+        // Never replace a useful cached feed with a transient empty response.
+        posts = cachedPosts;
+        offset = 0;
+        hasMore = true;
+        render();
+        $("count").textContent = posts.length + " άρθρα · αποθηκευμένη ροή";
+        return;
+      }
+
       const seen = new Set(posts.map(p => p.id));
       const uniqueNext = next.filter(p => !seen.has(p.id));
       posts = reset ? next : posts.concat(uniqueNext);
-      try { localStorage.setItem(POSTS_CACHE_KEY, JSON.stringify(posts.slice(0, 120))); } catch {}
+      if (posts.length) {
+        try { localStorage.setItem(POSTS_CACHE_KEY, JSON.stringify(posts.slice(0, 120))); } catch {}
+      }
       offset += next.length;
-      // Blogger can cap a requested page below PAGE_SIZE. Use its reported
-      // total result count instead of hiding pagination prematurely.
       hasMore = next.length > 0 && offset < totalResults;
+
       if (!posts.length) {
         $("feed").innerHTML = '<div class="empty">Δεν υπάρχουν διαθέσιμα άρθρα αυτή τη στιγμή.</div>';
         $("count").textContent = "0 άρθρα";
@@ -400,12 +429,25 @@
       }
     } catch (e) {
       if (sequence !== loadSequence) return;
-      if (!posts.length) $("feed").innerHTML = `<div class="status">
-        Δεν μπορέσαμε να φορτώσουμε τις ειδήσεις. Έλεγξε τη σύνδεση και δοκίμασε ξανά.
-        <br><br><a href="${BLOG}" target="_blank" rel="noopener">Άνοιγμα LesvosPost.com ↗</a>
-      </div>`;
-      if (!posts.length) $("count").textContent = "Εκτός σύνδεσης";
-      else { render(); $("count").textContent = posts.length + " άρθρα · αποθηκευμένη ροή"; }
+      if (reset && attempt < 2) {
+        await wait(attempt === 0 ? 900 : 1800);
+        if (sequence === loadSequence) {
+          loading = false;
+          return load(true, attempt + 1);
+        }
+        return;
+      }
+      if (!posts.length && cachedPosts.length) posts = cachedPosts;
+      if (!posts.length) {
+        $("feed").innerHTML = `<div class="status">
+          Δεν μπορέσαμε να φορτώσουμε τις ειδήσεις. Έλεγξε τη σύνδεση και δοκίμασε ξανά.
+          <br><br><a href="${BLOG}" target="_blank" rel="noopener">Άνοιγμα LesvosPost.com ↗</a>
+        </div>`;
+        $("count").textContent = "Εκτός σύνδεσης";
+      } else {
+        render();
+        $("count").textContent = posts.length + " άρθρα · αποθηκευμένη ροή";
+      }
     } finally {
       if (sequence === loadSequence) {
         loading = false;
