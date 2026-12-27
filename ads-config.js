@@ -9,3 +9,21 @@ window.LP_ADS = [
     link: "https://www.lesvospost.com"
   }
 ];
+{
+  id: "demo02",
+  enabled: true,
+  slot: "feed_inline",
+  title: "ΔΟΚΙΜΑΣΤΙΚΗ ΔΙΑΦΗΜΙΣΗ ΡΟΗΣ",
+  subtitle: "Η επιχείρησή σας στο LesvosPost",
+  image: "URL_ΕΙΚΟΝΑΣ",
+  link: "https://www.lesvospost.com"
+},
+{
+  id: "demo03",
+  enabled: true,
+  slot: "article_top",
+  title: "ΔΟΚΙΜΑΣΤΙΚΗ ΔΙΑΦΗΜΙΣΗ ΑΡΘΡΟΥ",
+  subtitle: "Προβάλετε την επιχείρησή σας",
+  image: "URL_ΕΙΚΟΝΑΣ",
+  link: "https://www.lesvospost.com"
+}
