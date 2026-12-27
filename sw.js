@@ -1,4 +1,4 @@
-const CACHE = "lesvospost-pwa-v17-category-autoload";
+const CACHE = "lesvospost-pwa-v18-category-image-fix";
 const CORE = ["./", "./index.html", "./app.js", "./manifest.webmanifest", "./assets/icon-192.png", "./assets/icon-512.png", "./assets/lesvospost-app-header.webp"];
 
 self.addEventListener("install", event => {
