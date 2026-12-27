@@ -3,7 +3,13 @@
 
   const BLOG = "https://www.lesvospost.com";
   const FEED_URL = BLOG + "/feeds/posts/default";
-  const PAGE_SIZE = 100;
+  const PAGE_SIZE = 30;
+  const POSTS_CACHE_KEY = "lp_posts_cache_v19";
+  const VIDEOS_CACHE_KEY = "lp_youtube_videos_v1";
+  const YOUTUBE_CHANNEL_ID = "UCamM7x0jajjiq5bOnGOmpGQ";
+  const YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@LesvosPostcomWEBTV/videos";
+  let videosLoading = false;
+  let videosLoaded = false;
   let loadSequence = 0;
   let loading = false;
 
@@ -149,8 +155,8 @@
       const queryOk = !q || searchable.includes(q);
       const savedOk = currentView !== "saved" || saved().includes(p.id);
       const haystack = [p.title, p.summary, p.fullText, ...p.labels].join(" ");
+      const videoOk = currentView !== "videos";
       const videoText = norm(haystack);
-      const videoOk = currentView !== "videos" || ["video", "vidcast", "βιντεο", "youtube", "καναλι", "οπτικο υλικο", "αφιερωμα"].some(x => videoText.includes(norm(x))) || /\(\s*ΒΙΝΤΕΟ\s*\)/i.test(haystack);
       const breakingOk = currentView !== "breaking" || ["εκτακτο", "εκτακτη", "επείγον", "breaking"].some(x => videoText.includes(norm(x)));
       return catOk && queryOk && savedOk && videoOk && breakingOk;
     });
@@ -169,7 +175,16 @@
       currentView === "breaking" ? "Έκτακτες ειδήσεις" :
       currentView === "latest" ? "Ροή ειδήσεων" :
       selectedCategory === "all" ? "Τελευταία νέα" : selectedCategory;
-    $("count").textContent = list.length + " άρθρα";
+    $("count").textContent = currentView === "videos" ? "LesvosPost Web TV" : list.length + " άρθρα";
+    $("videoPanel").hidden = currentView !== "videos";
+    if (currentView === "videos") {
+      $("hero").hidden = true;
+      $("feed").style.display = "none";
+      $("loadmore").hidden = true;
+      loadYouTubeVideos();
+      return;
+    }
+    $("feed").style.display = currentView === "more" ? "none" : "grid";
 
     const visibleList = heroPost ? list.slice(1) : list;
     $("feed").innerHTML = visibleList.length ? visibleList.map(p => `
@@ -347,11 +362,14 @@
     const sequence = reset ? ++loadSequence : loadSequence;
     if (reset) {
       offset = 0;
-      posts = [];
+      if (!posts.length) {
+        try { const cached = JSON.parse(localStorage.getItem(POSTS_CACHE_KEY) || "[]"); if (Array.isArray(cached)) posts = cached; } catch {}
+      }
       totalResults = Infinity;
       hasMore = false;
       loading = true;
-      $("feed").innerHTML = '<div class="status">Φορτώνουμε τις τελευταίες ειδήσεις…</div>';
+      if (!posts.length) $("feed").innerHTML = '<div class="status">Φορτώνουμε τις τελευταίες ειδήσεις…</div>';
+      else render();
     } else {
       loading = true;
     }
@@ -369,6 +387,7 @@
       const seen = new Set(posts.map(p => p.id));
       const uniqueNext = next.filter(p => !seen.has(p.id));
       posts = reset ? next : posts.concat(uniqueNext);
+      try { localStorage.setItem(POSTS_CACHE_KEY, JSON.stringify(posts.slice(0, 120))); } catch {}
       offset += next.length;
       // Blogger can cap a requested page below PAGE_SIZE. Use its reported
       // total result count instead of hiding pagination prematurely.
@@ -381,17 +400,93 @@
       }
     } catch (e) {
       if (sequence !== loadSequence) return;
-      $("feed").innerHTML = `<div class="status">
+      if (!posts.length) $("feed").innerHTML = `<div class="status">
         Δεν μπορέσαμε να φορτώσουμε τις ειδήσεις. Έλεγξε τη σύνδεση και δοκίμασε ξανά.
         <br><br><a href="${BLOG}" target="_blank" rel="noopener">Άνοιγμα LesvosPost.com ↗</a>
       </div>`;
-      $("count").textContent = "Εκτός σύνδεσης";
+      if (!posts.length) $("count").textContent = "Εκτός σύνδεσης";
+      else { render(); $("count").textContent = posts.length + " άρθρα · αποθηκευμένη ροή"; }
     } finally {
       if (sequence === loadSequence) {
         loading = false;
         $("loadmore").disabled = false;
       }
     }
+  }
+
+  function videoIdFromItem(item) {
+    const values = [item.guid, item.link, item.id];
+    for (const value of values) {
+      const v = String(value || "");
+      const m = v.match(/(?:v=|youtu\.be\/|yt:video:)([A-Za-z0-9_-]{11})/);
+      if (m) return m[1];
+      if (/^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+    }
+    return "";
+  }
+
+  function renderYouTubeVideos(items, message = "") {
+    const panel = $("videoPanel");
+    const valid = (items || []).filter(item => item.videoId);
+    if (!valid.length) {
+      panel.innerHTML = `<div class="video-empty">${esc(message || "Δεν ήταν δυνατή η φόρτωση των βίντεο αυτή τη στιγμή.")}<br><a href="${YOUTUBE_CHANNEL_URL}" target="_blank" rel="noopener">Δείτε όλα τα βίντεο στο επίσημο κανάλι LesvosPost Web TV ↗</a></div>`;
+      return;
+    }
+    const featured = valid[0];
+    panel.innerHTML = `
+      <div class="video-brand"><span>▶</span><div><b>LESVOSPOST WEB TV</b><small>Τα τελευταία βίντεο από το επίσημο κανάλι μας</small></div></div>
+      <div class="video-feature" id="videoFeature">
+        <button class="video-poster" type="button" data-play-video="${esc(featured.videoId)}" aria-label="Αναπαραγωγή ${esc(featured.title)}">
+          <img src="https://i.ytimg.com/vi/${esc(featured.videoId)}/hqdefault.jpg" alt="" loading="eager"><span>▶</span>
+        </button>
+        <h3>${esc(featured.title)}</h3><small>${esc(featured.date || "")}</small>
+      </div>
+      <div class="video-list">${valid.slice(1).map(item => `
+        <button class="video-row" type="button" data-play-video="${esc(item.videoId)}" data-video-title="${esc(item.title)}">
+          <img src="https://i.ytimg.com/vi/${esc(item.videoId)}/mqdefault.jpg" alt="" loading="lazy">
+          <span><b>${esc(item.title)}</b><small>${esc(item.date || "")}</small></span><i>▶</i>
+        </button>`).join("")}</div>
+      <a class="video-channel-link" href="${YOUTUBE_CHANNEL_URL}" target="_blank" rel="noopener">Όλες οι εκπομπές και τα βίντεο στο YouTube ↗</a>`;
+    panel.querySelectorAll("[data-play-video]").forEach(button => button.addEventListener("click", () => {
+      const id = button.dataset.playVideo;
+      const title = button.dataset.videoTitle || featured.title;
+      const frame = document.createElement("iframe");
+      frame.title = title; frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+      frame.allowFullscreen = true; frame.referrerPolicy = "strict-origin-when-cross-origin";
+      frame.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) + "?autoplay=1&playsinline=1&rel=0";
+      const target = button.classList.contains("video-poster") ? button : $("videoFeature").querySelector(".video-poster");
+      target.replaceWith(frame);
+      frame.scrollIntoView({behavior:"smooth", block:"center"});
+    }));
+  }
+
+  async function loadYouTubeVideos() {
+    if (videosLoading) return;
+    if (videosLoaded) return;
+    videosLoading = true;
+    let cached = [];
+    try { cached = JSON.parse(localStorage.getItem(VIDEOS_CACHE_KEY) || "[]"); } catch {}
+    if (Array.isArray(cached) && cached.length) renderYouTubeVideos(cached);
+    else $("videoPanel").innerHTML = '<div class="status">Φορτώνουμε τα τελευταία βίντεο της LesvosPost Web TV…</div>';
+    try {
+      const feedUrl = "https://www.youtube.com/feeds/videos.xml?channel_id=" + YOUTUBE_CHANNEL_ID;
+      const api = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feedUrl);
+      const response = await fetch(api, {cache:"no-store"});
+      if (!response.ok) throw new Error("YouTube feed proxy unavailable");
+      const data = await response.json();
+      const items = (data.items || []).map(item => ({
+        videoId: videoIdFromItem(item), title: String(item.title || "Βίντεο LesvosPost"),
+        date: item.pubDate ? new Date(item.pubDate).toLocaleDateString("el-GR") : ""
+      })).filter(item => item.videoId).slice(0, 12);
+      if (!items.length) throw new Error("No videos found");
+      try { localStorage.setItem(VIDEOS_CACHE_KEY, JSON.stringify(items)); } catch {}
+      videosLoaded = true;
+      if (currentView === "videos") renderYouTubeVideos(items);
+    } catch (error) {
+      if (!(Array.isArray(cached) && cached.length) && currentView === "videos") {
+        renderYouTubeVideos([], "Η αυτόματη ενημέρωση του YouTube δεν είναι διαθέσιμη τώρα.");
+      }
+    } finally { videosLoading = false; }
   }
 
   // Category auto-fill: keep fetching Blogger pages in the background until
