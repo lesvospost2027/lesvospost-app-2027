@@ -1,4 +1,4 @@
-const CACHE = "lesvospost-pwa-v22-newsit-inspired-redesign";
+const CACHE = "lesvospost-pwa-v23-feed-startup-video-player-fix";
 const CORE = ["./", "./index.html", "./app.js", "./manifest.webmanifest", "./assets/icon-192.png", "./assets/icon-512.png", "./assets/lesvospost-app-header.webp"];
 
 self.addEventListener("install", event => {
