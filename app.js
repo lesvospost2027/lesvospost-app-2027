@@ -378,6 +378,25 @@
     }
   }
 
+  // When a category is selected, fetch a few additional Blogger pages in the
+  // background so users do not have to press “Περισσότερα άρθρα” just to see
+  // the first matching stories. This works the same in Android Chrome and iOS Safari.
+  async function fillCategory(category) {
+    if (!category || category === "all") return;
+    let pagesFetched = 0;
+    const targetMatches = 8;
+    const maxExtraPages = 5;
+    while (
+      selectedCategory === category && currentView === "home" &&
+      hasMore && !loading && pagesFetched < maxExtraPages &&
+      posts.filter(p => matchesCategory(p, category)).length < targetMatches
+    ) {
+      $("count").textContent = "Αναζήτηση άρθρων…";
+      await load(false);
+      pagesFetched++;
+    }
+  }
+
   $("categories").addEventListener("click", e => {
     const b = e.target.closest("[data-cat]");
     if (!b) return;
@@ -389,6 +408,7 @@
     render();
     try { b.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" }); } catch {}
     window.scrollTo({top:0,behavior:"smooth"});
+    fillCategory(selectedCategory);
   });
 
   $("search").addEventListener("input", e => {
@@ -448,6 +468,7 @@
     document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x.dataset.view===currentView));
     document.querySelectorAll(".cat").forEach(x=>x.classList.toggle("active",x.dataset.cat===selectedCategory));
     closeDrawer(); render(); window.scrollTo({top:0,behavior:"smooth"});
+    fillCategory(selectedCategory);
   });
   $("focusSearch").addEventListener("click", () => { $("search").focus(); window.scrollTo({top:0,behavior:"smooth"}); });
 
