@@ -4,7 +4,7 @@
   const BLOG = "https://www.lesvospost.com";
   const FEED_URL = BLOG + "/feeds/posts/default";
   const PAGE_SIZE = 30;
-  const POSTS_CACHE_KEY = "lp_posts_cache_v20";
+  const POSTS_CACHE_KEY = "lp_posts_cache_v20"; // shared cache retained across app revisions
   const VIDEOS_CACHE_KEY = "lp_youtube_videos_v1";
   const YOUTUBE_CHANNEL_ID = "UCamM7x0jajjiq5bOnGOmpGQ";
   const YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@LesvosPostcomWEBTV/videos";
@@ -661,8 +661,44 @@
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
 
-  // Delay the very first feed request slightly so the installed PWA and its
-  // network connection are ready before contacting Blogger. Retry logic above
-  // then handles transient empty responses or connection failures.
-  wait(700).then(() => load(true));
+  // Start the first Blogger request only after the document has fully loaded.
+  // On some Android PWA launches, a timer started while the app shell is still
+  // booting can race with the first paint / service-worker activation. A manual
+  // refresh then works because the page is already settled.
+  let startupScheduled = false;
+  let startupTimer = null;
+
+  function scheduleStartupLoad(delay = 1200) {
+    if (posts.length || loading || startupScheduled) return;
+    startupScheduled = true;
+    clearTimeout(startupTimer);
+    startupTimer = setTimeout(() => {
+      startupScheduled = false;
+      if (!posts.length && !loading) load(true);
+    }, delay);
+  }
+
+  function onAppReady() {
+    scheduleStartupLoad(1400);
+  }
+
+  if (document.readyState === "complete") {
+    onAppReady();
+  } else {
+    window.addEventListener("load", onAppReady, { once: true });
+  }
+
+  // Android may restore a PWA from the task switcher before connectivity is
+  // ready. Retry automatically when the app becomes visible or comes online.
+  window.addEventListener("online", () => {
+    if (!posts.length && !loading) scheduleStartupLoad(500);
+  });
+  window.addEventListener("pageshow", () => {
+    if (!posts.length && !loading) scheduleStartupLoad(900);
+  });
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && !posts.length && !loading) {
+      scheduleStartupLoad(700);
+    }
+  });
 })();
