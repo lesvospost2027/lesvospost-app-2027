@@ -104,6 +104,28 @@
     @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
 
     .video-panel{padding:0 14px 28px}.video-panel[hidden]{display:none!important}.video-brand{display:flex;align-items:center;gap:12px;padding:8px 0 16px}.video-brand>span{display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#e62117;color:#fff;font-size:19px}.video-brand b{display:block;color:#fff;font-size:16px;letter-spacing:.04em}.video-brand small,.video-feature small,.video-row small{display:block;color:#999;font-size:11px;margin-top:5px}.video-feature{background:#1d1d1d;border:1px solid #333;padding:10px;margin-bottom:16px}.video-poster{display:block;position:relative;width:100%;padding:0;border:0;background:#000;cursor:pointer}.video-poster img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover}.video-poster span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:62px;height:44px;border-radius:12px;background:#e62117;color:#fff;font-size:24px}.video-player iframe{display:block;width:100%;aspect-ratio:16/9;border:0}.video-feature iframe{display:block;width:100%;aspect-ratio:16/9;border:0}.video-feature h3{font-size:18px;line-height:1.3;margin:12px 0 4px;color:#fff}.video-list{display:grid;gap:10px}.video-row{display:grid;grid-template-columns:116px 1fr 24px;gap:10px;align-items:center;text-align:left;background:#1b1b1b;border:1px solid #333;padding:8px;color:#fff;cursor:pointer}.video-row img{width:116px;aspect-ratio:16/9;object-fit:cover}.video-row b{font-size:13px;line-height:1.3}.video-row i{color:#ed1c24;font-style:normal}.video-channel-link,.video-empty a{display:block;margin:18px 0;padding:14px;text-align:center;background:#242424;border:1px solid #444;color:#ff9b50;text-decoration:none;font-weight:800}.video-empty{margin:12px 0;padding:18px;background:#202020;border:1px solid #393939;color:#bbb;line-height:1.6}.video-empty a{margin-bottom:0}
+
+
+    /* LesvosPost editorial columns: native in-app homepage modules. */
+    .columns-wrap{padding:10px 0 18px;border-top:1px solid #292929}
+    .columns-intro{display:flex;align-items:end;justify-content:space-between;padding:8px 16px 12px;gap:12px}
+    .columns-intro h2{margin:0;font-size:21px;font-weight:900}
+    .columns-intro span{font-size:10px;color:#999}
+    .columns-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:0 14px}
+    .column-card{min-width:0;border:1px solid #383838;background:linear-gradient(145deg,#222,#171717);padding:0;text-align:left;color:#fff;overflow:hidden;border-radius:7px;display:flex;flex-direction:column}
+    .column-card img{width:100%;aspect-ratio:16/10;object-fit:cover;display:block;background:#292929}
+    .column-card .column-copy{padding:11px 11px 12px;display:flex;flex-direction:column;gap:7px;flex:1}
+    .column-kicker{font-size:9px;color:var(--orange);font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+    .column-card b{font-size:14px;line-height:1.25;font-weight:900}
+    .column-card small{font-size:10px;color:#999;margin-top:auto}
+    .column-card.no-image{min-height:130px}
+    .column-card:active{border-color:var(--orange)}
+    .columns-all{display:flex;gap:8px;overflow-x:auto;padding:12px 14px 2px;scrollbar-width:none}
+    .columns-all::-webkit-scrollbar{display:none}
+    .column-chip{white-space:nowrap;border:1px solid #4b4b4b;border-radius:5px;background:#202020;color:#eee;padding:8px 11px;font-size:11px;font-weight:800}
+    .column-chip:active{background:var(--orange);border-color:var(--orange)}
+    @media(min-width:620px){.columns-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
   </style>
 </head>
 <body>
@@ -116,6 +138,7 @@
     <button class="cat active" data-cat="all">Όλα</button><button class="cat" data-cat="Λέσβος">Λέσβος</button><button class="cat" data-cat="Μυτιλήνη">Μυτιλήνη</button><button class="cat" data-cat="Δυτική Λέσβος">Δυτική Λέσβος</button><button class="cat" data-cat="Πολιτική">Πολιτική</button><button class="cat" data-cat="Ελλάδα">Ελλάδα</button><button class="cat" data-cat="Κόσμος">Κόσμος</button><button class="cat" data-cat="Κοινωνία">Κοινωνία</button><button class="cat" data-cat="Life Style">Life Style</button><button class="cat" data-cat="Οικονομία">Οικονομία</button><button class="cat" data-cat="Επιχειρείν">Επιχειρείν</button><button class="cat" data-cat="Αθλητισμός">Αθλητισμός</button><button class="cat" data-cat="Πολιτισμός">Πολιτισμός</button><button class="cat" data-cat="Εκδηλώσεις">Εκδηλώσεις</button><button class="cat" data-cat="Ανακοινώσεις">Ανακοινώσεις</button><button class="cat" data-cat="Ρεπορτάζ">Ρεπορτάζ</button>
   </nav>
   <section id="hero" class="hero" hidden></section>
+  <section class="columns-wrap" id="columnsWrap" hidden aria-label="Γνώμη και στήλες LesvosPost"><div class="columns-intro"><h2>Γνώμη – Στήλες</h2><span>Οι φωνές του LesvosPost</span></div><div class="columns-grid" id="columnsGrid"></div><div class="columns-all" id="columnsAll"></div></section>
   <section class="missed-wrap" id="missedWrap" hidden><div class="editorial-heading"><span></span><h2>Αν τα χάσατε</h2></div><div class="missed-strip" id="missedStrip"></div></section>
   <div class="sectionhead"><h2 id="heading">Τελευταίες ειδήσεις</h2><span id="count">Φόρτωση…</span></div>
   <div class="morepanel" id="morepanel"><div class="sharetitle">Περισσότερα από το LesvosPost</div><div class="morelinks"><button type="button" data-more="site">Ιστοσελίδα LesvosPost ↗</button><button type="button" data-more="refresh">Ανανέωση ειδήσεων ↻</button><button type="button" data-more="categories">Κατηγορίες ειδήσεων</button><button type="button" data-more="about">Σχετικά με την εφαρμογή</button></div><p class="meta" id="aboutText">Επίσημη εφαρμογή LesvosPost Media Group · Πιλοτική έκδοση 2027.</p></div>
@@ -129,6 +152,6 @@
 </nav>
 <div class="drawerback" id="drawerback" aria-hidden="true"><aside class="drawer" role="dialog" aria-modal="true" aria-label="Μενού LesvosPost"><div class="drawerhead"><b>LesvosPost<span style="color:#ed1c24">.</span></b><button id="closeMenu" aria-label="Κλείσιμο μενού">×</button></div><input class="drawersearch" id="drawerSearch" placeholder="Αναζήτηση κατηγορίας…"><div class="drawerlinks" id="drawerLinks"></div><div class="drawerfoot">Η Λέσβος σε πρώτο πλάνο<br>LesvosPost Media Group</div></aside></div>
 <section class="article" id="article" aria-modal="true" role="dialog"><div class="articlebar"><button class="back" id="back" type="button" aria-label="Πίσω">‹</button><b>LesvosPost<span>.</span></b><span></span></div><div class="articlecontent" id="articlecontent"></div></section>
-<script src="./app.js?v=24"></script>
+<script src="./app.js?v=25"></script>
 </body>
 </html>
