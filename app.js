@@ -4,7 +4,7 @@
   const BLOG = "https://www.lesvospost.com";
   const FEED_URL = BLOG + "/feeds/posts/default";
   const PAGE_SIZE = 30;
-  const POSTS_CACHE_KEY = "lp_posts_cache_v22";
+  const POSTS_CACHE_KEY = "lp_posts_cache_v23";
   const VIDEOS_CACHE_KEY = "lp_youtube_videos_v1";
   const YOUTUBE_CHANNEL_ID = "UCamM7x0jajjiq5bOnGOmpGQ";
   const YOUTUBE_CHANNEL_URL = "https://www.youtube.com/@LesvosPostcomWEBTV/videos";
@@ -88,7 +88,7 @@
     return new Promise((resolve, reject) => {
       const cb = "lpJsonp" + Date.now() + Math.floor(Math.random() * 1000);
       const script = document.createElement("script");
-      const timer = setTimeout(() => done(new Error("Timeout")), 15000);
+      const timer = setTimeout(() => done(new Error("Blogger feed timeout")), 10000);
 
       function done(err, data) {
         clearTimeout(timer);
@@ -491,27 +491,36 @@
     panel.innerHTML = `
       <div class="video-brand"><span>▶</span><div><b>LESVOSPOST WEB TV</b><small>Τα τελευταία βίντεο από το επίσημο κανάλι μας</small></div></div>
       <div class="video-feature" id="videoFeature">
-        <button class="video-poster" type="button" data-play-video="${esc(featured.videoId)}" aria-label="Αναπαραγωγή ${esc(featured.title)}">
-          <img src="https://i.ytimg.com/vi/${esc(featured.videoId)}/hqdefault.jpg" alt="" loading="eager"><span>▶</span>
-        </button>
-        <h3>${esc(featured.title)}</h3><small>${esc(featured.date || "")}</small>
+        <div class="video-player" id="videoPlayer">
+          <button class="video-poster" type="button" data-play-video="${esc(featured.videoId)}" data-video-title="${esc(featured.title)}" data-video-date="${esc(featured.date || "")}" aria-label="Αναπαραγωγή ${esc(featured.title)}">
+            <img src="https://i.ytimg.com/vi/${esc(featured.videoId)}/hqdefault.jpg" alt="" loading="eager"><span>▶</span>
+          </button>
+        </div>
+        <h3 id="videoTitle">${esc(featured.title)}</h3><small id="videoDate">${esc(featured.date || "")}</small>
       </div>
       <div class="video-list">${valid.slice(1).map(item => `
-        <button class="video-row" type="button" data-play-video="${esc(item.videoId)}" data-video-title="${esc(item.title)}">
+        <button class="video-row" type="button" data-play-video="${esc(item.videoId)}" data-video-title="${esc(item.title)}" data-video-date="${esc(item.date || "")}">
           <img src="https://i.ytimg.com/vi/${esc(item.videoId)}/mqdefault.jpg" alt="" loading="lazy">
           <span><b>${esc(item.title)}</b><small>${esc(item.date || "")}</small></span><i>▶</i>
         </button>`).join("")}</div>
       <a class="video-channel-link" href="${YOUTUBE_CHANNEL_URL}" target="_blank" rel="noopener">Όλες οι εκπομπές και τα βίντεο στο YouTube ↗</a>`;
+
+    // One persistent player target: selecting another video always replaces
+    // the current iframe and also updates the visible title/date.
     panel.querySelectorAll("[data-play-video]").forEach(button => button.addEventListener("click", () => {
       const id = button.dataset.playVideo;
-      const title = button.dataset.videoTitle || featured.title;
+      const title = button.dataset.videoTitle || "LesvosPost Web TV";
+      const date = button.dataset.videoDate || "";
       const frame = document.createElement("iframe");
-      frame.title = title; frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
-      frame.allowFullscreen = true; frame.referrerPolicy = "strict-origin-when-cross-origin";
+      frame.title = title;
+      frame.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+      frame.allowFullscreen = true;
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
       frame.src = "https://www.youtube-nocookie.com/embed/" + encodeURIComponent(id) + "?autoplay=1&playsinline=1&rel=0";
-      const target = button.classList.contains("video-poster") ? button : $("videoFeature").querySelector(".video-poster");
-      target.replaceWith(frame);
-      frame.scrollIntoView({behavior:"smooth", block:"center"});
+      $("videoPlayer").replaceChildren(frame);
+      $("videoTitle").textContent = title;
+      $("videoDate").textContent = date;
+      $("videoFeature").scrollIntoView({behavior:"smooth", block:"center"});
     }));
   }
 
@@ -672,8 +681,26 @@
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   }
 
-  // Delay the very first feed request slightly so the installed PWA and its
-  // network connection are ready before contacting Blogger. Retry logic above
-  // then handles transient empty responses or connection failures.
-  wait(700).then(() => load(true));
+  // PWA startup: wait for the document's full load event, then fetch the feed.
+  // A short watchdog covers browsers that restore an installed app without
+  // reliably dispatching the expected load lifecycle. Never start overlapping
+  // startup requests; a user-triggered refresh remains available at all times.
+  let startupStarted = false;
+  function startInitialFeed() {
+    if (startupStarted || posts.length || loading) return;
+    startupStarted = true;
+    load(true);
+  }
+  if (document.readyState === "complete") {
+    setTimeout(startInitialFeed, 250);
+  } else {
+    window.addEventListener("load", () => setTimeout(startInitialFeed, 250), { once: true });
+    setTimeout(startInitialFeed, 3500);
+  }
+  window.addEventListener("pageshow", () => {
+    if (!posts.length && !loading) setTimeout(() => { if (!posts.length && !loading) load(true); }, 500);
+  });
+  window.addEventListener("online", () => {
+    if (!posts.length && !loading) load(true);
+  });
 })();
