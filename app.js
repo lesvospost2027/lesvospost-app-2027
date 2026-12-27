@@ -121,13 +121,22 @@
 
   function matchesCategory(post, category) {
     if (category === "all") return true;
-
-    // Category navigation is label-driven: do not infer a category from a
-    // passing mention in an article title/body (that caused false positives).
     const aliases = CATEGORY_ALIASES[category] || [category];
     const actualLabels = (post.labels || []).map(norm).filter(Boolean);
-    const wanted = new Set(aliases.map(norm).filter(Boolean));
-    return actualLabels.some(label => wanted.has(label));
+    const wanted = aliases.map(norm).filter(Boolean);
+    if (actualLabels.some(label => wanted.some(alias =>
+      label === alias || label.includes(alias) || alias.includes(label)
+    ))) return true;
+
+    // Fallback for local stories tagged only with a broad Blogger label.
+    const localText = norm([post.title, post.summary, post.fullText].join(" "));
+    const locationTerms = {
+      "Λέσβος": ["λεσβο", "λεσβου", "λεσβος", "lesvos", "τοπικα"],
+      "Μυτιλήνη": ["μυτιλην", "mytilene", "mytilini"],
+      "Δυτική Λέσβος": ["δυτικη λεσβ", "δυτικος δημος", "καλλονη", "ερεσος", "σιγρι", "αντισσα", "πετρα λεσβου", "μολυβος"]
+    };
+    const terms = locationTerms[category];
+    return !!terms && terms.some(term => localText.includes(norm(term)));
   }
 
   function render() {
@@ -385,7 +394,7 @@
     if (!category || category === "all") return;
     let pagesFetched = 0;
     const targetMatches = 8;
-    const maxExtraPages = 5;
+    const maxExtraPages = 20;
     while (
       selectedCategory === category && currentView === "home" &&
       hasMore && !loading && pagesFetched < maxExtraPages &&
@@ -395,6 +404,7 @@
       await load(false);
       pagesFetched++;
     }
+    if (selectedCategory === category && currentView === "home") render();
   }
 
   $("categories").addEventListener("click", e => {
