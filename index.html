@@ -11,8 +11,27 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon-192.png">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <meta name="application-name" content="LesvosPost">
+  <meta name="mobile-web-app-capable" content="yes">
   <title>LESVOSPOST | Η Λέσβος σε πρώτο πλάνο</title>
+  <!-- OneSignal Web Push SDK v16. The OneSignal service worker is isolated under /push/onesignal/. -->
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script>
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    OneSignalDeferred.push(async function(OneSignal) {
+      await OneSignal.init({
+        appId: "9b85c8dc-aa53-451d-9b6f-eb4baf84e35d"
+      });
+    });
+  </script>
   <style>
+    .install-strip[hidden]{display:none}.install-strip{margin:10px 14px 12px;padding:12px 13px;border:1px solid #55402c;border-radius:11px;background:linear-gradient(110deg,#17283a,#211b16);display:flex;align-items:center;gap:12px}
+    .install-copy{min-width:0;flex:1}.install-copy b{display:block;color:#fff;font-size:13px;font-weight:900;margin-bottom:3px}.install-copy small{display:block;color:#c5c5c5;font-size:11px;line-height:1.35}
+    .install-button{border:0;border-radius:8px;background:#f58220;color:#101010;padding:11px 13px;font-size:12px;font-weight:900;white-space:nowrap;min-height:42px}
+    .install-button[hidden]{display:none}.install-status{margin:7px 14px;padding:10px 12px;border:1px solid #3b3b3b;border-radius:8px;background:#191919;color:#ddd;font-size:12px;line-height:1.5}
+    .install-status[hidden]{display:none}.install-status button{border:0;background:transparent;color:#ffad65;text-decoration:underline;padding:0;font:inherit;font-weight:800}
+    .install-modal{position:fixed;inset:0;z-index:100;background:#000c;display:none;align-items:flex-end;justify-content:center;padding:16px}.install-modal.open{display:flex}.install-dialog{width:min(100%,520px);background:#171717;border:1px solid #4b4b4b;border-radius:16px;padding:20px 18px calc(20px + env(safe-area-inset-bottom,0px));color:#fff;box-shadow:0 16px 50px #0009}.install-dialog h2{font-size:20px;margin:0 0 10px}.install-dialog p,.install-dialog li{font-size:14px;line-height:1.6;color:#ddd}.install-dialog ol{padding-left:22px}.install-dialog .close-install{display:block;margin:16px 0 0 auto;border:0;border-radius:8px;background:#f58220;color:#111;padding:11px 18px;font-weight:900}
+
     :root{color-scheme:dark;--bg:#111;--panel:#1b1b1b;--panel2:#242424;--navy:#092747;--orange:#f58220;--red:#f58220;--white:#f7f7f7;--muted:#a5a5a5;--line:#333;--safe-bottom:env(safe-area-inset-bottom,0px)}
     *{box-sizing:border-box}html{background:var(--bg);scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--white);font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}button,input{font:inherit}button{cursor:pointer;-webkit-tap-highlight-color:transparent}
     .app{max-width:760px;min-height:100vh;min-height:100dvh;margin:0 auto;padding:0 0 calc(82px + var(--safe-bottom));background:var(--bg)}
@@ -133,6 +152,8 @@
 <div class="app" id="app">
   <header class="appbar"><button class="headbtn" id="openMenu" aria-label="Άνοιγμα μενού">☰</button><div class="wordmark">LesvosPost<span>.</span></div><button class="headbtn" id="focusSearch" aria-label="Αναζήτηση">⌕</button></header>
   <div class="breaking"><b>ΕΙΔΗΣΕΙΣ</b><span>Η Λέσβος σε πρώτο πλάνο · LesvosPost Media Group</span></div>
+  <section class="install-strip" id="installStrip" aria-label="Εγκατάσταση εφαρμογής LesvosPost"><div class="install-copy"><b>Το LesvosPost στο κινητό σας</b><small>Εγκαταστήστε την εφαρμογή για γρήγορη πρόσβαση και ενημερώσεις.</small></div><button class="install-button" id="installAppBtn" type="button">Εγκατάσταση</button></section>
+  <div class="install-status" id="installStatus" hidden></div>
   <section class="intro"><div class="eyebrow">Η ενημέρωση της Λέσβου</div><h1>Η Λέσβος στην πρώτη γραμμή.</h1><p>Όσα συμβαίνουν στο νησί, στην Ελλάδα και στον κόσμο.</p></section>
   <div class="tools"><input class="search" id="search" type="search" placeholder="Αναζήτηση ειδήσεων…" aria-label="Αναζήτηση ειδήσεων"><button class="iconbtn" id="refresh" type="button" aria-label="Ανανέωση">↻</button></div>
   <nav class="cats" id="categories" aria-label="Γρήγορες κατηγορίες">
@@ -154,7 +175,9 @@
 </nav>
 <div class="drawerback" id="drawerback" aria-hidden="true"><aside class="drawer" role="dialog" aria-modal="true" aria-label="Μενού LesvosPost"><div class="drawerhead"><b>LesvosPost<span style="color:#ed1c24">.</span></b><button id="closeMenu" aria-label="Κλείσιμο μενού">×</button></div><input class="drawersearch" id="drawerSearch" placeholder="Αναζήτηση κατηγορίας…"><div class="drawerlinks" id="drawerLinks"></div><div class="drawerfoot">Η Λέσβος σε πρώτο πλάνο<br>LesvosPost Media Group</div></aside></div>
 <section class="article" id="article" aria-modal="true" role="dialog"><div class="articlebar"><button class="back" id="back" type="button" aria-label="Πίσω">‹</button><b>LesvosPost<span>.</span></b><span></span></div><div class="articlecontent" id="articlecontent"></div></section>
-<script src="./ads-config.js?v=27"></script>
-<script src="./app.js?v=27"></script>
+<div class="install-modal" id="installModal" aria-hidden="true"><div class="install-dialog" role="dialog" aria-modal="true" aria-labelledby="installModalTitle"><h2 id="installModalTitle">Εγκατάσταση LesvosPost</h2><div id="installInstructions"></div><button class="close-install" id="closeInstallModal" type="button">Κατάλαβα</button></div></div>
+<script src="./ads-config.js?v=29.0"></script>
+<script src="./app.js?v=29.0"></script>
+<script src="./pwa-install.js?v=29.0" defer></script>
 </body>
 </html>

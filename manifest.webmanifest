@@ -1,13 +1,23 @@
 {
-  "name": "LESVOSPOST APP 2027",
+  "id": "/lesvospost-app-2027/",
+  "name": "LesvosPost App",
   "short_name": "LesvosPost",
-  "description": "Η Λέσβος σε πρώτο πλάνο",
-  "start_url": "./",
-  "scope": "./",
+  "description": "Η Λέσβος σε πρώτο πλάνο. Η επίσημη εφαρμογή του LesvosPost Media Group.",
+  "lang": "el-GR",
+  "dir": "ltr",
+  "start_url": "/lesvospost-app-2027/?source=pwa",
+  "scope": "/lesvospost-app-2027/",
   "display": "standalone",
-  "background_color": "#071f3a",
-  "theme_color": "#071f3a",
-  "lang": "el",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait-primary",
+  "background_color": "#101010",
+  "theme_color": "#101010",
+  "categories": [
+    "news"
+  ],
   "icons": [
     {
       "src": "./assets/icon-192.png",

@@ -39,7 +39,7 @@
   function activeAd(slot) { const n=new Date(); return adConfig.find(a=>a&&a.enabled!==false&&a.slot===slot&&a.image&&a.link&&(!a.start||new Date(a.start+"T00:00:00")<=n)&&(!a.end||new Date(a.end+"T23:59:59")>=n)); }
   function adMarkup(slot, cls="") { const a=activeAd(slot); if(!a)return ""; const id=String(a.id||a.title||slot); if(!adSeen.has(slot+id)){adSeen.add(slot+id);try{const k="lp_ad_stats_v1",v=JSON.parse(localStorage.getItem(k)||"{}");v[id]=v[id]||{impressions:0,clicks:0};v[id].impressions++;localStorage.setItem(k,JSON.stringify(v));}catch(e){}} return `<div class="${cls}"><div class="ad-label">ΔΙΑΦΗΜΙΣΗ</div><a class="ad-card" href="${esc(a.link)}" target="_blank" rel="noopener sponsored" data-ad-id="${esc(id)}"><img src="${esc(a.image)}" alt="${esc(a.title||"Χορηγός LesvosPost")}" loading="lazy"><div class="ad-copy"><b>${esc(a.title||"Χορηγός LesvosPost")}</b>${a.subtitle?`<span>${esc(a.subtitle)}</span>`:""}</div></a><div class="ad-disclosure">Χορηγούμενη καταχώριση</div></div>`; }
   function bindAdClicks(root=document) { root.querySelectorAll("[data-ad-id]:not([data-ad-bound])").forEach(a=>{a.dataset.adBound="1";a.addEventListener("click",()=>{try{const k="lp_ad_stats_v1",v=JSON.parse(localStorage.getItem(k)||"{}"),id=a.dataset.adId;v[id]=v[id]||{impressions:0,clicks:0};v[id].clicks++;localStorage.setItem(k,JSON.stringify(v));}catch(e){}});}); }
-  function refreshAdSlots() { const e=$("homeTopAd");if(e){e.innerHTML=adMarkup("home_top");e.classList.toggle("is-visible",!!e.innerHTML);bindAdClicks(e);} }
+  function refreshAdSlots(isHome) { const e=$("homeTopAd");if(e){e.innerHTML=isHome?adMarkup("home_top"):"";e.classList.toggle("is-visible",!!e.innerHTML);bindAdClicks(e);} }
 
   const norm = value => String(value ?? "")
     .normalize("NFD")
@@ -298,7 +298,7 @@
     });
 
     renderEditorialColumns(isHome);
-    refreshAdSlots();
+    refreshAdSlots(isHome);
 
     $("heading").textContent =
       currentView === "saved" ? "Αγαπημένα άρθρα" :
@@ -330,7 +330,7 @@
           <h3>${esc(p.title)}</h3>
           <div class="meta">${esc(dateLabel(p.date))}</div>
         </div>
-      </article>${(i+1)%5===0 ? adMarkup("feed_inline","ad-inline") : ""}`).join("") :
+      </article>${currentView === "latest" && (i+1)%5===0 ? adMarkup("feed_inline","ad-inline") : ""}`).join("") :
       `<div class="empty">${currentView === "saved"
         ? "Δεν έχεις αποθηκεύσει ακόμη άρθρα."
         : currentView === "videos" ? "Δεν εντοπίστηκαν δημοσιεύσεις με αναφορά σε βίντεο στα φορτωμένα άρθρα."

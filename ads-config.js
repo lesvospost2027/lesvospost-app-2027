@@ -1,3 +1,7 @@
+/* ΔΙΑΦΗΜΙΣΕΙΣ LESVOSPOST APP
+   slot: home_top | feed_inline | article_top
+   Προσθέστε επιπλέον διαφημίσεις ως ξεχωριστά αντικείμενα.
+*/
 window.LP_ADS = [
   {
     id: "demo01",
